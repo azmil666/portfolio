@@ -1,6 +1,9 @@
+import About from './components/About.jsx'
 import AsciiBanner from './components/AsciiBanner.jsx'
 import Identity from './components/Identity.jsx'
+import Projects from './components/Projects.jsx'
 import TopStrip from './components/TopStrip.jsx'
+import WesternCard from './components/WesternCard.jsx'
 import { PROFILE } from './data/profile.js'
 import { useTheme } from './hooks/useTheme.js'
 
@@ -17,7 +20,11 @@ export default function ModernPortfolio() {
         <TopStrip theme={theme} onToggleTheme={toggleTheme} />
         <AsciiBanner src={PROFILE.banner} theme={theme} />
         <Identity />
-        <main />
+        <main>
+          <About />
+          <WesternCard />
+          <Projects />
+        </main>
         <div className="dotted-strip modern-band-full" aria-hidden="true" />
       </div>
     </div>
