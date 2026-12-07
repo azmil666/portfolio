@@ -1,18 +1,25 @@
-import WesternLink from './components/WesternLink.jsx'
+import { useTheme } from './hooks/useTheme.js'
 
 /**
- * Placeholder landing page for the modern portfolio.
+ * Root layout shell for the modern portfolio.
  */
 export default function ModernPortfolio() {
+  const { theme, toggleTheme } = useTheme()
+
   return (
-    <main className="modern-page">
-      <section className="modern-hero">
-        <h1 className="modern-title">Azmil Mohammed</h1>
-        <p className="modern-subtitle">
-          Creative developer crafting interactive web experiences.
-        </p>
-        <WesternLink />
-      </section>
-    </main>
+    <div className="modern-root" data-theme={theme}>
+      <div className="modern-column">
+        <div className="dotted-strip" aria-hidden="true" />
+        <main>
+          <section className="modern-section">
+            <h1 className="section-heading">Azmil Mohammed</h1>
+            <button type="button" onClick={toggleTheme}>
+              Theme: {theme}
+            </button>
+          </section>
+        </main>
+        <div className="dotted-strip modern-band-full" aria-hidden="true" />
+      </div>
+    </div>
   )
 }
