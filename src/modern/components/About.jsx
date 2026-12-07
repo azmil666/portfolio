@@ -2,17 +2,12 @@ import { createElement } from 'react'
 import { LuUser } from 'react-icons/lu'
 import { SiFastapi, SiNodedotjs, SiPython, SiReact, SiTypescript } from 'react-icons/si'
 
-function TechInline({ href, icon, label }) {
+function TechInline({ icon, label }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="about-tech-link"
-    >
+    <span className="about-tech-highlight">
       {createElement(icon, { size: 13, className: 'about-tech-icon', 'aria-hidden': true })}
       <span>{label}</span>
-    </a>
+    </span>
   )
 }
 
@@ -35,30 +30,11 @@ export default function About() {
         </p>
         <p>
           Mostly working across{' '}
-          <TechInline href="https://react.dev" icon={SiReact} label="React" />,{' '}
-          <TechInline
-            href="https://www.typescriptlang.org"
-            icon={SiTypescript}
-            label="TypeScript"
-          />
-          ,{' '}
-          <TechInline
-            href="https://nodejs.org"
-            icon={SiNodedotjs}
-            label="Node.js"
-          />
-          ,{' '}
-          <TechInline
-            href="https://www.python.org"
-            icon={SiPython}
-            label="Python"
-          />
-          , and{' '}
-          <TechInline
-            href="https://fastapi.tiangolo.com"
-            icon={SiFastapi}
-            label="FastAPI"
-          />{' '}
+          <TechInline icon={SiReact} label="React" />,{' '}
+          <TechInline icon={SiTypescript} label="TypeScript" />,{' '}
+          <TechInline icon={SiNodedotjs} label="Node.js" />,{' '}
+          <TechInline icon={SiPython} label="Python" />, and{' '}
+          <TechInline icon={SiFastapi} label="FastAPI" />{' '}
           — turning ideas into fast, reliable products from UI to backend.
         </p>
       </div>

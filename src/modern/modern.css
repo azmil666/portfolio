@@ -454,22 +454,32 @@ body {
   margin: 0;
 }
 
-.about-tech-link {
+.about-tech-highlight {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   font-weight: 600;
   color: var(--text-violet);
-  text-decoration: underline;
-  text-decoration-color: var(--coral);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-  transition: color 160ms ease, text-decoration-color 160ms ease;
+  cursor: default;
 }
 
-.about-tech-link:hover {
-  color: var(--coral-deep);
-  text-decoration-color: var(--coral-deep);
+.about-tech-highlight::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 1.5px;
+  background-color: var(--pink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.about-tech-highlight:hover::after {
+  transform: scaleX(1);
 }
 
 .about-tech-icon {
