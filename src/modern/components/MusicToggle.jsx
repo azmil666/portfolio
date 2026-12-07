@@ -50,7 +50,7 @@ export default function MusicToggle() {
     audio.src = PROFILE.musicUrl
     audio.loop = true
     audio.preload = 'none'
-    audio.volume = 0.35
+    audio.volume = 0.5
     audio.addEventListener('error', () => {
       setPlaying(false)
       setUnavailable(true)
