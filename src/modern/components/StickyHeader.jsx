@@ -1,4 +1,4 @@
-import { LuArrowUpRight, LuMoon, LuSun } from 'react-icons/lu'
+import { LuArrowUpRight } from 'react-icons/lu'
 import { PROFILE } from '../data/profile.js'
 import { useLocalTime } from '../hooks/useLocalTime.js'
 import SoundToggle from './SoundToggle.jsx'
@@ -9,8 +9,6 @@ import SoundToggle from './SoundToggle.jsx'
 export default function StickyHeader({
   visible,
   roleLabel,
-  theme,
-  onToggleTheme,
   soundEnabled,
   onToggleSound,
 }) {
@@ -51,20 +49,6 @@ export default function StickyHeader({
             onToggle={onToggleSound}
             tabIndex={visible ? 0 : -1}
           />
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onToggleTheme}
-            tabIndex={visible ? 0 : -1}
-            aria-label={
-              theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-            }
-            title={
-              theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-            }
-          >
-            {theme === 'dark' ? <LuSun size={15} /> : <LuMoon size={15} />}
-          </button>
         </div>
       </div>
     </div>

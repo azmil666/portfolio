@@ -5,6 +5,7 @@ import Contact from './components/Contact.jsx'
 import ContributionGraph from './components/ContributionGraph.jsx'
 import Footer from './components/Footer.jsx'
 import Identity from './components/Identity.jsx'
+import MusicToggle from './components/MusicToggle.jsx'
 import Projects from './components/Projects.jsx'
 import ScrollTop from './components/ScrollTop.jsx'
 import Skills from './components/Skills.jsx'
@@ -14,9 +15,10 @@ import TopStrip from './components/TopStrip.jsx'
 import { PROFILE } from './data/profile.js'
 import { useActiveSection } from './hooks/useActiveSection.js'
 import { useReveal } from './hooks/useReveal.js'
-import { useTheme } from './hooks/useTheme.js'
+import { soundManager } from './utils/audio.js'
 
 const SOUND_KEY = 'modern-sound'
+const INTERACTIVE_SELECTOR = 'a, button, .project-card, .skill-tile'
 
 function getInitialSound() {
   try {
@@ -27,21 +29,21 @@ function getInitialSound() {
 }
 
 /**
- * Root layout shell for the modern portfolio.
+ * Root layout shell for the Vice City-inspired modern portfolio.
  */
 export default function ModernPortfolio() {
-  const { theme, toggleTheme } = useTheme()
   const [soundEnabled, setSoundEnabled] = useState(getInitialSound)
   const [stickyVisible, setStickyVisible] = useState(false)
 
   const rootRef = useRef(null)
   const heroSentinelRef = useRef(null)
-  const audioCtxRef = useRef(null)
+  const lastHoveredTargetRef = useRef(null)
 
   const roleLabel = useActiveSection(PROFILE.role)
   useReveal(rootRef)
 
   useEffect(() => {
+    soundManager.setEnabled(soundEnabled)
     try {
       localStorage.setItem(SOUND_KEY, soundEnabled ? 'on' : 'off')
     } catch {
@@ -57,8 +59,6 @@ export default function ModernPortfolio() {
     const updateFromPosition = () => {
       ticking = false
       const rect = sentinel.getBoundingClientRect()
-      // Hysteresis: show sticky header once sentinel passes 12px from top;
-      // hide again only when scrolling back above 36px from top.
       setStickyVisible((prev) => {
         if (!prev && rect.top <= 12) return true
         if (prev && rect.top > 36) return false
@@ -90,73 +90,59 @@ export default function ModernPortfolio() {
     }
   }, [])
 
-  const playTick = useCallback(() => {
-    if (!soundEnabled) return
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext
-      if (!AudioCtx) return
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx()
-      }
-      const ctx = audioCtxRef.current
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {})
-      }
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(680, ctx.currentTime)
-      gain.gain.setValueAtTime(0.025, ctx.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.035)
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start()
-      osc.stop(ctx.currentTime + 0.04)
-    } catch {
-      // Ignore Web Audio errors
-    }
-  }, [soundEnabled])
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev
+      soundManager.setEnabled(next)
+      soundManager.playToggle(next)
+      return next
+    })
+  }, [])
 
-  const handleInteraction = useCallback(
-    (e) => {
-      if (!soundEnabled) return
-      if (e.target.closest('a, button')) {
-        playTick()
-      }
-    },
-    [soundEnabled, playTick]
-  )
+  const handleClick = useCallback((e) => {
+    if (e.target.closest('a, button')) {
+      soundManager.playClick()
+    }
+  }, [])
+
+  const handlePointerOver = useCallback((e) => {
+    if (e.pointerType === 'touch') return
+    const target = e.target.closest(INTERACTIVE_SELECTOR)
+    if (!target) {
+      lastHoveredTargetRef.current = null
+      return
+    }
+    if (target !== lastHoveredTargetRef.current) {
+      lastHoveredTargetRef.current = target
+      soundManager.playHover()
+    }
+  }, [])
 
   return (
     <div
       id="top"
       ref={rootRef}
       className="modern-root"
-      data-theme={theme}
-      onClick={handleInteraction}
+      onClick={handleClick}
+      onPointerOver={handlePointerOver}
     >
+      <div className="vice-grain" aria-hidden="true" />
+
       <StickyHeader
         visible={stickyVisible}
         roleLabel={roleLabel}
-        theme={theme}
-        onToggleTheme={toggleTheme}
         soundEnabled={soundEnabled}
-        onToggleSound={() => setSoundEnabled((prev) => !prev)}
+        onToggleSound={handleToggleSound}
       />
 
       <div className="modern-column">
         <div className="dotted-strip" aria-hidden="true" />
         <TopStrip
-          theme={theme}
-          onToggleTheme={toggleTheme}
           rightExtra={
-            <SoundToggle
-              enabled={soundEnabled}
-              onToggle={() => setSoundEnabled((prev) => !prev)}
-            />
+            <SoundToggle enabled={soundEnabled} onToggle={handleToggleSound} />
           }
         />
-        <AsciiBanner src={PROFILE.banner} theme={theme} />
+        <AsciiBanner src={PROFILE.banner} />
         <Identity collapsed={stickyVisible} sentinelRef={heroSentinelRef} />
         <main>
           <About />
@@ -169,7 +155,10 @@ export default function ModernPortfolio() {
         <div className="dotted-strip modern-band-full" aria-hidden="true" />
       </div>
 
-      <ScrollTop />
+      <div className="floating-controls">
+        <MusicToggle />
+        <ScrollTop />
+      </div>
     </div>
   )
 }

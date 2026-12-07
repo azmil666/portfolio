@@ -1,11 +1,11 @@
-import { LuMapPin, LuMoon, LuSun } from 'react-icons/lu'
+import { LuMapPin } from 'react-icons/lu'
 import { PROFILE } from '../data/profile.js'
 import { useLocalTime } from '../hooks/useLocalTime.js'
 
 /**
- * Top metadata strip with location, live IST time, and theme toggle.
+ * Top metadata strip with location, live IST time, and optional controls.
  */
-export default function TopStrip({ theme, onToggleTheme, rightExtra = null }) {
+export default function TopStrip({ rightExtra = null }) {
   const time = useLocalTime()
 
   return (
@@ -19,15 +19,6 @@ export default function TopStrip({ theme, onToggleTheme, rightExtra = null }) {
           {time}
         </span>
         {rightExtra}
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-        >
-          {theme === 'dark' ? <LuSun size={15} /> : <LuMoon size={15} />}
-        </button>
       </div>
     </div>
   )

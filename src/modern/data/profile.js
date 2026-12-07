@@ -5,6 +5,7 @@ export const PROFILE = {
   location: 'Kochi, India',
   avatar: '/icon.svg', // TODO: Replace with personal avatar image when ready
   banner: '/modern/banner.jpg', // TODO: Replace or update /public/modern/banner.jpg as desired
+  musicUrl: '/audio/vice-city.mp3', // TODO: Place your background track at public/audio/vice-city.mp3
   email: 'azmilmohammed369@email.com',
   github: {
     label: 'github.com/azmil666',
@@ -59,7 +60,7 @@ export const PROFILE = {
   links: [
     {
       label: '3D Portfolio',
-      value: 'western.html',
+      value: 'website',
       href: '/western.html',
       external: false,
     },

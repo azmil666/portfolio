@@ -1,7 +1,7 @@
 import { PROFILE } from '../data/profile.js'
 
 /**
- * Footer with tagline, copyright, and a decorative dotted band.
+ * Minimal Vice City editorial footer with subtle coastal motif.
  */
 export default function Footer() {
   return (
@@ -10,8 +10,10 @@ export default function Footer() {
         <p className="footer-tagline">{PROFILE.tagline}</p>
         <p className="footer-copy">© 2026 {PROFILE.name}</p>
       </div>
-      <div className="footer-ascii-band" aria-hidden="true">
-        <span>:: :: :: :: :: :: :: :: :: :: :: :: :: :: ::</span>
+      <div className="footer-horizon" aria-hidden="true">
+        <span className="footer-horizon-line" />
+        <span className="footer-horizon-mark">MIAMI · KOCHI</span>
+        <span className="footer-horizon-line" />
       </div>
     </footer>
   )

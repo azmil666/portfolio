@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 
-const RAMP = ' .:-=+*#%@'
+const RAMP = '   .:-=+*#'
 
 /**
- * Static ASCII-art banner rendered from a source image onto a canvas,
- * falling back to a CSS dotted-grid pattern if the image is unavailable.
+ * Coastal sunset hero banner displaying the source image clearly with a
+ * subtle low-opacity ASCII texture overlay, soft bottom fade, and dotted fallback.
  */
-export default function AsciiBanner({ src, theme }) {
+export default function AsciiBanner({ src }) {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
   const imgRef = useRef(null)
@@ -61,8 +61,9 @@ export default function AsciiBanner({ src, theme }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, width, height)
 
-      const cellW = 7
-      const cellH = 11
+      // Wider cell spacing so the underlying coastal skyline remains crisp
+      const cellW = 10
+      const cellH = 14
       const cols = Math.max(1, Math.floor(width / cellW))
       const rows = Math.max(1, Math.floor(height / cellH))
 
@@ -72,7 +73,6 @@ export default function AsciiBanner({ src, theme }) {
       const offCtx = offscreen.getContext('2d', { willReadFrequently: true })
       if (!offCtx) return
 
-      // Cover-crop source image into offscreen grid
       const imgRatio = img.width / img.height
       const targetRatio = width / height
       let sx = 0
@@ -93,23 +93,19 @@ export default function AsciiBanner({ src, theme }) {
       ctx.font = '10px "Geist Mono", ui-monospace, monospace'
       ctx.textBaseline = 'top'
 
-      const isLight = theme === 'light'
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const idx = (r * cols + c) * 4
-          const red = data[idx]
-          const green = data[idx + 1]
-          const blue = data[idx + 2]
-          const lum = (0.299 * red + 0.587 * green + 0.114 * blue) / 255
+          const lum =
+            (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) /
+            255
           const charIdx = Math.min(
             RAMP.length - 1,
-            Math.floor((isLight ? 1 - lum : lum) * (RAMP.length - 1))
+            Math.floor((1 - lum) * (RAMP.length - 1))
           )
           const ch = RAMP[charIdx]
           if (ch === ' ') continue
-          ctx.fillStyle = isLight
-            ? `rgba(${Math.round(red * 0.55)}, ${Math.round(green * 0.55)}, ${Math.round(blue * 0.55)}, 0.85)`
-            : `rgba(${red}, ${green}, ${blue}, 0.9)`
+          ctx.fillStyle = 'rgba(48, 35, 67, 0.24)'
           ctx.fillText(ch, c * cellW, r * cellH)
         }
       }
@@ -127,7 +123,7 @@ export default function AsciiBanner({ src, theme }) {
       window.removeEventListener('resize', handleResize)
       if (timerId) clearTimeout(timerId)
     }
-  }, [hasImage, theme])
+  }, [hasImage])
 
   return (
     <div
@@ -135,7 +131,15 @@ export default function AsciiBanner({ src, theme }) {
       className={`ascii-banner${hasImage ? '' : ' ascii-banner--fallback'}`}
       aria-hidden="true"
     >
+      {hasImage && (
+        <img
+          src={src}
+          alt=""
+          className="ascii-banner-img"
+        />
+      )}
       {hasImage && <canvas ref={canvasRef} className="ascii-banner-canvas" />}
+      <div className="ascii-banner-atmosphere" />
       <div className="ascii-banner-fade" />
     </div>
   )

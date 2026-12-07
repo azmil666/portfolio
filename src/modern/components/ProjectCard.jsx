@@ -1,11 +1,19 @@
 import { LuArrowUpRight, LuCode } from 'react-icons/lu'
 
 /**
- * Single project card in the 2-column grid.
+ * Single project card in the 2-column editorial grid.
  */
 export default function ProjectCard({ project }) {
-  const { name, category, desc, preview, live, github } = project
+  const { name, category, desc, tech, preview, live, github } = project
   if (!preview) return null
+
+  const techTags = tech
+    ? tech
+        .split('·')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 3)
+    : []
 
   return (
     <article className="project-card">
@@ -48,6 +56,16 @@ export default function ProjectCard({ project }) {
         </div>
 
         <p className="project-desc">{desc}</p>
+
+        {techTags.length > 0 && (
+          <div className="project-tags" aria-label="Technologies used">
+            {techTags.map((tag) => (
+              <span key={tag} className="project-tag">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="project-links">
           {live && (

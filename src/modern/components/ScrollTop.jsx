@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { LuArrowUp } from 'react-icons/lu'
 
 /**
- * Floating scroll-to-top button that appears after scrolling ~600px.
+ * Floating scroll-to-top button coordinated inside `.floating-controls`.
  */
 export default function ScrollTop() {
   const [visible, setVisible] = useState(false)
@@ -29,7 +29,7 @@ export default function ScrollTop() {
   return (
     <button
       type="button"
-      className={`scroll-top-btn${visible ? ' scroll-top-btn--visible' : ''}`}
+      className={`floating-btn scroll-top-btn${visible ? ' scroll-top-btn--visible' : ''}`}
       onClick={handleClick}
       aria-label="Scroll to top"
       title="Back to top"
