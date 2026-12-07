@@ -1,7 +1,11 @@
 import About from './components/About.jsx'
 import AsciiBanner from './components/AsciiBanner.jsx'
+import Contact from './components/Contact.jsx'
+import ContributionGraph from './components/ContributionGraph.jsx'
+import Footer from './components/Footer.jsx'
 import Identity from './components/Identity.jsx'
 import Projects from './components/Projects.jsx'
+import Skills from './components/Skills.jsx'
 import TopStrip from './components/TopStrip.jsx'
 import WesternCard from './components/WesternCard.jsx'
 import { PROFILE } from './data/profile.js'
@@ -24,7 +28,11 @@ export default function ModernPortfolio() {
           <About />
           <WesternCard />
           <Projects />
+          <Skills />
+          <ContributionGraph />
+          <Contact />
         </main>
+        <Footer />
         <div className="dotted-strip modern-band-full" aria-hidden="true" />
       </div>
     </div>
