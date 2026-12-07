@@ -1,3 +1,7 @@
+import AsciiBanner from './components/AsciiBanner.jsx'
+import Identity from './components/Identity.jsx'
+import TopStrip from './components/TopStrip.jsx'
+import { PROFILE } from './data/profile.js'
 import { useTheme } from './hooks/useTheme.js'
 
 /**
@@ -10,14 +14,10 @@ export default function ModernPortfolio() {
     <div className="modern-root" data-theme={theme}>
       <div className="modern-column">
         <div className="dotted-strip" aria-hidden="true" />
-        <main>
-          <section className="modern-section">
-            <h1 className="section-heading">Azmil Mohammed</h1>
-            <button type="button" onClick={toggleTheme}>
-              Theme: {theme}
-            </button>
-          </section>
-        </main>
+        <TopStrip theme={theme} onToggleTheme={toggleTheme} />
+        <AsciiBanner src={PROFILE.banner} theme={theme} />
+        <Identity />
+        <main />
         <div className="dotted-strip modern-band-full" aria-hidden="true" />
       </div>
     </div>
