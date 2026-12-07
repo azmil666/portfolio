@@ -1,7 +1,8 @@
+import { createElement } from 'react'
 import { LuUser } from 'react-icons/lu'
 import { SiFastapi, SiNodedotjs, SiPython, SiReact, SiTypescript } from 'react-icons/si'
 
-function TechInline({ href, icon: Icon, label }) {
+function TechInline({ href, icon, label }) {
   return (
     <a
       href={href}
@@ -9,7 +10,7 @@ function TechInline({ href, icon: Icon, label }) {
       rel="noopener noreferrer"
       className="about-tech-link"
     >
-      <Icon size={13} className="about-tech-icon" aria-hidden="true" />
+      {createElement(icon, { size: 13, className: 'about-tech-icon', 'aria-hidden': true })}
       <span>{label}</span>
     </a>
   )

@@ -1,3 +1,4 @@
+import { createElement } from 'react'
 import { LuLayers } from 'react-icons/lu'
 import {
   SiCss,
@@ -67,7 +68,7 @@ export default function Skills() {
       </h2>
 
       <div className="skills-grid" role="list">
-        {SKILLS.map(({ name, icon: Icon }) => (
+        {SKILLS.map(({ name, icon }) => (
           <div
             key={name}
             role="listitem"
@@ -75,7 +76,7 @@ export default function Skills() {
             title={name}
             aria-label={name}
           >
-            <Icon size={20} aria-hidden="true" />
+            {createElement(icon, { size: 20, 'aria-hidden': true })}
           </div>
         ))}
       </div>

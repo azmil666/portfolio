@@ -10,25 +10,23 @@ export default function AsciiBanner({ src, theme }) {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
   const imgRef = useRef(null)
-  const [hasImage, setHasImage] = useState(false)
+  const [loadedSrc, setLoadedSrc] = useState(null)
+  const hasImage = Boolean(src) && loadedSrc === src
 
   useEffect(() => {
-    if (!src) {
-      setHasImage(false)
-      return
-    }
+    if (!src) return
     let cancelled = false
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => {
       if (cancelled) return
       imgRef.current = img
-      setHasImage(true)
+      setLoadedSrc(src)
     }
     img.onerror = () => {
       if (cancelled) return
       imgRef.current = null
-      setHasImage(false)
+      setLoadedSrc(null)
     }
     img.src = src
 
