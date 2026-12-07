@@ -1,16 +1,18 @@
 import { FaLinkedin } from 'react-icons/fa'
-import { LuArrowUpRight, LuFileText, LuMail } from 'react-icons/lu'
+import { LuArrowUpRight, LuCompass, LuFileText, LuMail } from 'react-icons/lu'
 import { SiGithub } from 'react-icons/si'
 import { PROFILE } from '../data/profile.js'
 
 /**
  * Identity hero with overlapping avatar, name, role, tagline, and social/resume row.
  */
-export default function Identity() {
+export default function Identity({ collapsed = false, sentinelRef = null }) {
   const hasResume = Boolean(PROFILE.resumeUrl)
 
   return (
-    <header className="identity-block">
+    <header
+      className={`identity-block${collapsed ? ' identity-block--collapsed' : ''}`}
+    >
       <div className="identity-avatar-wrap">
         <img
           src={PROFILE.avatar}
@@ -23,6 +25,7 @@ export default function Identity() {
 
       <h1 className="identity-name">{PROFILE.name}</h1>
       <p className="identity-role">{PROFILE.role}</p>
+      <div ref={sentinelRef} className="identity-sentinel" aria-hidden="true" />
       <p className="identity-tagline">{PROFILE.tagline}</p>
 
       <div className="identity-actions">
@@ -60,7 +63,7 @@ export default function Identity() {
             href={PROFILE.resumeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="resume-pill"
+            className="action-pill"
           >
             <LuFileText size={14} aria-hidden="true" />
             <span>Resume</span>
@@ -68,7 +71,7 @@ export default function Identity() {
           </a>
         ) : (
           <span
-            className="resume-pill resume-pill--todo"
+            className="action-pill action-pill--todo"
             title="TODO: Add resume URL in src/modern/data/profile.js"
             aria-label="Resume link pending"
           >
@@ -77,6 +80,14 @@ export default function Identity() {
             <LuArrowUpRight size={14} aria-hidden="true" />
           </span>
         )}
+
+        <span className="identity-actions-sep" aria-hidden="true" />
+
+        <a href="/western.html" className="action-pill">
+          <LuCompass size={14} aria-hidden="true" />
+          <span>Explore 3D Portfolio</span>
+          <LuArrowUpRight size={14} aria-hidden="true" />
+        </a>
       </div>
     </header>
   )

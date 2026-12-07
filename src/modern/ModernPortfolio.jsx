@@ -11,7 +11,6 @@ import Skills from './components/Skills.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
 import StickyHeader from './components/StickyHeader.jsx'
 import TopStrip from './components/TopStrip.jsx'
-import WesternCard from './components/WesternCard.jsx'
 import { PROFILE } from './data/profile.js'
 import { useActiveSection } from './hooks/useActiveSection.js'
 import { useReveal } from './hooks/useReveal.js'
@@ -54,15 +53,41 @@ export default function ModernPortfolio() {
     const sentinel = heroSentinelRef.current
     if (!sentinel || typeof IntersectionObserver === 'undefined') return
 
+    let ticking = false
+    const updateFromPosition = () => {
+      ticking = false
+      const rect = sentinel.getBoundingClientRect()
+      // Hysteresis: show sticky header once sentinel passes 12px from top;
+      // hide again only when scrolling back above 36px from top.
+      setStickyVisible((prev) => {
+        if (!prev && rect.top <= 12) return true
+        if (prev && rect.top > 36) return false
+        return prev
+      })
+    }
+
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        setStickyVisible(!entry.isIntersecting)
+      () => {
+        updateFromPosition()
       },
-      { threshold: 0 }
+      { rootMargin: '-12px 0px 0px 0px', threshold: [0, 1] }
     )
 
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        window.requestAnimationFrame(updateFromPosition)
+      }
+    }
+
     observer.observe(sentinel)
-    return () => observer.disconnect()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    updateFromPosition()
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
   const playTick = useCallback(() => {
@@ -132,12 +157,9 @@ export default function ModernPortfolio() {
           }
         />
         <AsciiBanner src={PROFILE.banner} theme={theme} />
-        <div ref={heroSentinelRef}>
-          <Identity />
-        </div>
+        <Identity collapsed={stickyVisible} sentinelRef={heroSentinelRef} />
         <main>
           <About />
-          <WesternCard />
           <Projects />
           <Skills />
           <ContributionGraph />

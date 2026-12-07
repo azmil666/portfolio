@@ -46,7 +46,11 @@ export default function StickyHeader({
             <span>3D version</span>
             <LuArrowUpRight size={12} aria-hidden="true" />
           </a>
-          <SoundToggle enabled={soundEnabled} onToggle={onToggleSound} />
+          <SoundToggle
+            enabled={soundEnabled}
+            onToggle={onToggleSound}
+            tabIndex={visible ? 0 : -1}
+          />
           <button
             type="button"
             className="icon-btn"
