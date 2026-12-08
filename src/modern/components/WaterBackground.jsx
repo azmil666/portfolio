@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const VERT_SRC = `#version 300 es
 in vec2 aPos;
@@ -47,8 +47,8 @@ void main() {
     texture(uTex, vUv + dy).r
   ) * 0.25;
 
-  info.g += (avg - info.r) * 1.4;
-  info.g *= 0.988;
+  info.g += (avg - info.r) * 1.45;
+  info.g *= 0.99;
   info.r += info.g;
 
   float nx = (texture(uTex, vUv + dx).r - texture(uTex, vUv - dx).r) * 0.5;
@@ -68,7 +68,8 @@ uniform vec2 uResolution;
 in vec2 vUv;
 out vec4 fragColor;
 
-float causticLayer(vec2 p, float t) {
+// Sharp Voronoi ridge caustics (bright filaments between cells, not soft blobs)
+float causticRidge(vec2 p, float t) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   float minDist = 1.0;
@@ -77,11 +78,11 @@ float causticLayer(vec2 p, float t) {
       vec2 neighbor = vec2(float(x), float(y));
       vec2 seed = i + neighbor;
       vec2 rnd = fract(sin(vec2(dot(seed, vec2(127.1, 311.7)), dot(seed, vec2(269.5, 183.3)))) * 43758.5453);
-      vec2 pt = neighbor + 0.5 + 0.35 * sin(t + 6.2831 * rnd) - f;
+      vec2 pt = neighbor + 0.5 + 0.36 * sin(t + 6.2831 * rnd) - f;
       minDist = min(minDist, dot(pt, pt));
     }
   }
-  return pow(clamp(1.0 - sqrt(minDist), 0.0, 1.0), 3.0);
+  return pow(clamp(sqrt(minDist), 0.0, 1.0), 5.5);
 }
 
 void main() {
@@ -89,20 +90,21 @@ void main() {
   vec4 info = texture(uTex, vUv);
   vec2 normal = info.ba;
 
-  // Gentle low-frequency tropical swell
+  // Multi-directional gentle surface swell
   vec2 p = vec2(vUv.x * aspect, vUv.y);
   float swell =
-    sin(p.x * 3.1 + uTime * 0.28) * 0.35 +
-    cos(p.y * 2.6 - uTime * 0.22) * 0.35 +
-    sin((p.x + p.y) * 1.9 + uTime * 0.17) * 0.3;
+    sin(p.x * 4.2 + uTime * 0.34) * 0.32 +
+    cos(p.y * 3.5 - uTime * 0.26) * 0.32 +
+    sin((p.x - p.y) * 2.8 + uTime * 0.21) * 0.22 +
+    cos((p.x + p.y) * 5.1 - uTime * 0.18) * 0.14;
 
-  // Distort UV slightly with wave normals for caustics & reflections
-  vec2 distorted = p * 5.2 + normal * 2.6;
-  float c1 = causticLayer(distorted, uTime * 0.45);
-  float c2 = causticLayer(distorted * 1.35 - vec2(uTime * 0.12, uTime * 0.09), uTime * 0.38);
-  float caustics = clamp((c1 + c2) * 0.55, 0.0, 1.0);
+  // Dual-layer refracted caustic filaments
+  vec2 refracted = p * 4.4 + normal * 5.2 + vec2(swell * 0.04, -swell * 0.03);
+  float c1 = causticRidge(refracted, uTime * 0.52);
+  float c2 = causticRidge(refracted * 1.42 + vec2(uTime * 0.11, -uTime * 0.08), uTime * 0.44);
+  float caustics = clamp((c1 * 0.65 + c2 * 0.55), 0.0, 1.0);
 
-  // Tropical turquoise palette
+  // Clear tropical turquoise palette
   vec3 deepWater = vec3(0.220, 0.561, 0.678);   // #388FAD
   vec3 turquoise = vec3(0.329, 0.725, 0.773);   // #54B9C5
   vec3 mainWater = vec3(0.557, 0.863, 0.910);   // #8EDCE8
@@ -110,21 +112,22 @@ void main() {
   vec3 softCyan  = vec3(0.451, 0.835, 0.835);   // #73D5D5
   vec3 sunlit    = vec3(0.882, 0.980, 0.973);   // #E1FAF8
 
-  float depthFactor = clamp(0.5 + 0.32 * swell + info.r * 2.2 - vUv.y * 0.18, 0.0, 1.0);
-  vec3 col = mix(deepWater, turquoise, smoothstep(0.05, 0.45, depthFactor));
-  col = mix(col, mainWater, smoothstep(0.35, 0.75, depthFactor));
-  col = mix(col, lightAqua, smoothstep(0.7, 1.0, depthFactor) * 0.65);
+  float depthFactor = clamp(0.48 + 0.28 * swell + info.r * 3.4 - vUv.y * 0.15, 0.0, 1.0);
+  vec3 col = mix(deepWater, turquoise, smoothstep(0.04, 0.42, depthFactor));
+  col = mix(col, mainWater, smoothstep(0.34, 0.74, depthFactor));
+  col = mix(col, lightAqua, smoothstep(0.68, 1.0, depthFactor) * 0.6);
 
-  // Subtle cyan shimmer & caustics
-  col = mix(col, softCyan, caustics * 0.22);
-  col += sunlit * caustics * 0.16;
+  // Crisp caustic web & sunlit highlights
+  col = mix(col, softCyan, caustics * 0.26);
+  col += sunlit * caustics * 0.24;
 
-  // Specular sunlight glints from wave slope
-  vec3 surfNormal = normalize(vec3(-normal.x * 4.5, -normal.y * 4.5, 1.0));
-  vec3 lightDir = normalize(vec3(0.35, 0.55, 0.75));
+  // Defined specular sunlight reflections off ripple slopes
+  vec2 totalSlope = normal * 9.5 + vec2(cos(p.x * 4.2 + uTime * 0.34), -sin(p.y * 3.5 - uTime * 0.26)) * 0.035;
+  vec3 surfNormal = normalize(vec3(-totalSlope.x, -totalSlope.y, 1.0));
+  vec3 lightDir = normalize(vec3(0.32, 0.52, 0.78));
   vec3 halfVec = normalize(lightDir + vec3(0.0, 0.0, 1.0));
-  float spec = pow(max(dot(surfNormal, halfVec), 0.0), 42.0);
-  col += sunlit * spec * 0.55;
+  float spec = pow(max(dot(surfNormal, halfVec), 0.0), 56.0);
+  col += sunlit * spec * 0.65;
 
   fragColor = vec4(col, 1.0);
 }
@@ -196,26 +199,26 @@ function createSimTarget(gl, size, useHalfFloat) {
 
 /**
  * Full-viewport WebGL2 water surface background activated by music playback.
- * Uses GPU ping-pong wave equation, caustics, and sunlight reflections with
- * graceful CSS fallback when WebGL2 float FBOs are unavailable.
+ * Pre-warms GPU resources during idle time and reuses them across toggles
+ * for zero-spike activation and smooth fade-in / fade-out transitions.
  */
 export default function WaterBackground({ active }) {
   const canvasRef = useRef(null)
+  const gpuRef = useRef(null)
+  const rafRef = useRef(0)
+  const stopTimerRef = useRef(0)
+  const activeRef = useRef(active)
+
   const [webglUnsupported, setWebglUnsupported] = useState(false)
   const reducedMotion =
     typeof window !== 'undefined' &&
     Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const useFallback = reducedMotion || webglUnsupported
 
-  useEffect(() => {
-    if (!active || reducedMotion) return
-
+  const initGpu = useCallback(() => {
+    if (gpuRef.current || reducedMotion) return gpuRef.current
     const canvas = canvasRef.current
-    if (!canvas) return
-
-    const failToFallback = () => {
-      queueMicrotask(() => setWebglUnsupported(true))
-    }
+    if (!canvas) return null
 
     const gl = canvas.getContext('webgl2', {
       alpha: false,
@@ -226,8 +229,8 @@ export default function WaterBackground({ active }) {
     })
 
     if (!gl) {
-      failToFallback()
-      return
+      queueMicrotask(() => setWebglUnsupported(true))
+      return null
     }
 
     const extHalf = gl.getExtension('EXT_color_buffer_half_float')
@@ -236,11 +239,11 @@ export default function WaterBackground({ active }) {
     gl.getExtension('OES_texture_half_float_linear')
 
     if (!extHalf && !extFloat) {
-      failToFallback()
-      return
+      queueMicrotask(() => setWebglUnsupported(true))
+      return null
     }
 
-    const simSize = 224
+    const simSize = 320
     const useHalfFloat = Boolean(extHalf)
     let targetA = createSimTarget(gl, simSize, useHalfFloat)
     let targetB = createSimTarget(gl, simSize, useHalfFloat)
@@ -259,8 +262,8 @@ export default function WaterBackground({ active }) {
     }
 
     if (!targetA || !targetB) {
-      failToFallback()
-      return
+      queueMicrotask(() => setWebglUnsupported(true))
+      return null
     }
 
     const dropProg = createProgram(gl, VERT_SRC, DROP_FRAG_SRC)
@@ -268,8 +271,8 @@ export default function WaterBackground({ active }) {
     const renderProg = createProgram(gl, VERT_SRC, RENDER_FRAG_SRC)
 
     if (!dropProg || !updateProg || !renderProg) {
-      failToFallback()
-      return
+      queueMicrotask(() => setWebglUnsupported(true))
+      return null
     }
 
     const quadVao = gl.createVertexArray()
@@ -290,50 +293,29 @@ export default function WaterBackground({ active }) {
     }
     gl.bindVertexArray(null)
 
-    const dropTexLoc = gl.getUniformLocation(dropProg, 'uTex')
-    const dropCenterLoc = gl.getUniformLocation(dropProg, 'uCenter')
-    const dropRadiusLoc = gl.getUniformLocation(dropProg, 'uRadius')
-    const dropStrengthLoc = gl.getUniformLocation(dropProg, 'uStrength')
-
-    const updateTexLoc = gl.getUniformLocation(updateProg, 'uTex')
-    const updateDeltaLoc = gl.getUniformLocation(updateProg, 'uDelta')
-
-    const renderTexLoc = gl.getUniformLocation(renderProg, 'uTex')
-    const renderTimeLoc = gl.getUniformLocation(renderProg, 'uTime')
-    const renderResLoc = gl.getUniformLocation(renderProg, 'uResolution')
-
-    const swapTargets = () => {
-      const tmp = targetA
-      targetA = targetB
-      targetB = tmp
-    }
-
-    const addDrop = (x, y, radius, strength) => {
-      gl.viewport(0, 0, simSize, simSize)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, targetB.fbo)
-      gl.useProgram(dropProg)
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, targetA.tex)
-      gl.uniform1i(dropTexLoc, 0)
-      gl.uniform2f(dropCenterLoc, x, y)
-      gl.uniform1f(dropRadiusLoc, radius)
-      gl.uniform1f(dropStrengthLoc, strength)
-      gl.bindVertexArray(quadVao)
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-      swapTargets()
-    }
-
-    const stepSimulation = () => {
-      gl.viewport(0, 0, simSize, simSize)
-      gl.bindFramebuffer(gl.FRAMEBUFFER, targetB.fbo)
-      gl.useProgram(updateProg)
-      gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, targetA.tex)
-      gl.uniform1i(updateTexLoc, 0)
-      gl.uniform2f(updateDeltaLoc, 1 / simSize, 1 / simSize)
-      gl.bindVertexArray(quadVao)
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-      swapTargets()
+    const state = {
+      gl,
+      canvas,
+      simSize,
+      targetA,
+      targetB,
+      dropProg,
+      updateProg,
+      renderProg,
+      quadVao,
+      quadBuf,
+      contextLost: false,
+      locs: {
+        dropTex: gl.getUniformLocation(dropProg, 'uTex'),
+        dropCenter: gl.getUniformLocation(dropProg, 'uCenter'),
+        dropRadius: gl.getUniformLocation(dropProg, 'uRadius'),
+        dropStrength: gl.getUniformLocation(dropProg, 'uStrength'),
+        updateTex: gl.getUniformLocation(updateProg, 'uTex'),
+        updateDelta: gl.getUniformLocation(updateProg, 'uDelta'),
+        renderTex: gl.getUniformLocation(renderProg, 'uTex'),
+        renderTime: gl.getUniformLocation(renderProg, 'uTime'),
+        renderRes: gl.getUniformLocation(renderProg, 'uResolution'),
+      },
     }
 
     const resizeCanvas = () => {
@@ -347,88 +329,203 @@ export default function WaterBackground({ active }) {
     }
 
     resizeCanvas()
+    state.resizeCanvas = resizeCanvas
 
-    // Initial welcoming ripple when water world activates
-    addDrop(0.5, 0.52, 0.045, 0.04)
+    gpuRef.current = state
+    return state
+  }, [reducedMotion])
 
-    let rafId = 0
-    let contextLost = false
-    let startTime = performance.now()
-    let nextAutoDropAt = startTime + 1400
+  const addDrop = useCallback((x, y, radius, strength) => {
+    const state = gpuRef.current
+    if (!state || state.contextLost) return
+    const { gl, simSize, dropProg, quadVao, locs } = state
+    gl.viewport(0, 0, simSize, simSize)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, state.targetB.fbo)
+    gl.useProgram(dropProg)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, state.targetA.tex)
+    gl.uniform1i(locs.dropTex, 0)
+    gl.uniform2f(locs.dropCenter, x, y)
+    gl.uniform1f(locs.dropRadius, radius)
+    gl.uniform1f(locs.dropStrength, strength)
+    gl.bindVertexArray(quadVao)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    const tmp = state.targetA
+    state.targetA = state.targetB
+    state.targetB = tmp
+  }, [])
+
+  // Pre-warm GPU resources during idle time and dispose only on unmount
+  useEffect(() => {
+    if (reducedMotion) return
+    let idleId = 0
+    let timeoutId = 0
+
+    const warmUp = () => {
+      const state = initGpu()
+      if (!state) return
+      // Render 1 initial calm frame so the canvas is never blank on reveal
+      const { gl, canvas, renderProg, quadVao, locs } = state
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.useProgram(renderProg)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, state.targetA.tex)
+      gl.uniform1i(locs.renderTex, 0)
+      gl.uniform1f(locs.renderTime, 0)
+      gl.uniform2f(locs.renderRes, canvas.width, canvas.height)
+      gl.bindVertexArray(quadVao)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    }
+
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(warmUp, { timeout: 1200 })
+    } else {
+      timeoutId = window.setTimeout(warmUp, 400)
+    }
+
+    const canvas = canvasRef.current
+    const onResize = () => gpuRef.current?.resizeCanvas?.()
+    const onContextLost = (e) => {
+      e.preventDefault()
+      if (gpuRef.current) gpuRef.current.contextLost = true
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = 0
+      }
+      setWebglUnsupported(true)
+    }
+
+    window.addEventListener('resize', onResize, { passive: true })
+    canvas?.addEventListener('webglcontextlost', onContextLost)
+
+    return () => {
+      if (idleId && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId)
+      }
+      if (timeoutId) clearTimeout(timeoutId)
+      if (stopTimerRef.current) clearTimeout(stopTimerRef.current)
+      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+      window.removeEventListener('resize', onResize)
+      canvas?.removeEventListener('webglcontextlost', onContextLost)
+
+      const state = gpuRef.current
+      if (state) {
+        const { gl, dropProg, updateProg, renderProg, quadVao, quadBuf, targetA, targetB } = state
+        gl.deleteVertexArray(quadVao)
+        gl.deleteBuffer(quadBuf)
+        gl.deleteProgram(dropProg)
+        gl.deleteProgram(updateProg)
+        gl.deleteProgram(renderProg)
+        gl.deleteFramebuffer(targetA.fbo)
+        gl.deleteTexture(targetA.tex)
+        gl.deleteFramebuffer(targetB.fbo)
+        gl.deleteTexture(targetB.tex)
+        gpuRef.current = null
+      }
+    }
+  }, [initGpu, reducedMotion])
+
+  // Start/resume or gracefully fade-out and pause animation loop on active toggle
+  useEffect(() => {
+    activeRef.current = active
+    if (reducedMotion) return
+
+    if (stopTimerRef.current) {
+      clearTimeout(stopTimerRef.current)
+      stopTimerRef.current = 0
+    }
+
+    if (!active) {
+      // Keep rendering during the 1150ms CSS fade-out, then pause simulation
+      if (rafRef.current) {
+        stopTimerRef.current = window.setTimeout(() => {
+          if (!activeRef.current && rafRef.current) {
+            cancelAnimationFrame(rafRef.current)
+            rafRef.current = 0
+          }
+        }, 1200)
+      }
+      return
+    }
+
+    const state = initGpu()
+    if (!state || state.contextLost) return
+
+    // Gentle welcoming ripple when water emerges
+    addDrop(0.5, 0.5, 0.042, 0.032)
+
     let lastPointerAt = 0
-
     const onPointerMove = (e) => {
-      if (e.pointerType === 'touch' || contextLost) return
+      if (e.pointerType === 'touch' || !activeRef.current) return
       const now = performance.now()
       if (now - lastPointerAt < 65) return
       lastPointerAt = now
       const nx = e.clientX / Math.max(1, window.innerWidth)
       const ny = 1 - e.clientY / Math.max(1, window.innerHeight)
-      addDrop(nx, ny, 0.024, 0.018)
+      addDrop(nx, ny, 0.022, 0.016)
     }
 
-    const onContextLost = (e) => {
-      e.preventDefault()
-      contextLost = true
-      if (rafId) cancelAnimationFrame(rafId)
-      setWebglUnsupported(true)
-    }
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
 
-    const tick = (now) => {
-      if (contextLost) return
-      if (!document.hidden) {
-        if (now >= nextAutoDropAt) {
-          addDrop(
-            0.15 + Math.random() * 0.7,
-            0.15 + Math.random() * 0.7,
-            0.028 + Math.random() * 0.016,
-            0.022
-          )
-          nextAutoDropAt = now + 1800 + Math.random() * 1600
+    if (!rafRef.current) {
+      const startTime = performance.now()
+      let nextAutoDropAt = startTime + 1600
+
+      const tick = (now) => {
+        const current = gpuRef.current
+        if (!current || current.contextLost) {
+          rafRef.current = 0
+          return
         }
 
-        stepSimulation()
+        if (!document.hidden) {
+          if (activeRef.current && now >= nextAutoDropAt) {
+            addDrop(
+              0.14 + Math.random() * 0.72,
+              0.14 + Math.random() * 0.72,
+              0.025 + Math.random() * 0.018,
+              0.018 + Math.random() * 0.008
+            )
+            nextAutoDropAt = now + 1700 + Math.random() * 1900
+          }
 
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-        gl.viewport(0, 0, canvas.width, canvas.height)
-        gl.useProgram(renderProg)
-        gl.activeTexture(gl.TEXTURE0)
-        gl.bindTexture(gl.TEXTURE_2D, targetA.tex)
-        gl.uniform1i(renderTexLoc, 0)
-        gl.uniform1f(renderTimeLoc, (now - startTime) * 0.001)
-        gl.uniform2f(renderResLoc, canvas.width, canvas.height)
-        gl.bindVertexArray(quadVao)
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+          const { gl, canvas, simSize, updateProg, renderProg, quadVao, locs } = current
+          gl.viewport(0, 0, simSize, simSize)
+          gl.bindFramebuffer(gl.FRAMEBUFFER, current.targetB.fbo)
+          gl.useProgram(updateProg)
+          gl.activeTexture(gl.TEXTURE0)
+          gl.bindTexture(gl.TEXTURE_2D, current.targetA.tex)
+          gl.uniform1i(locs.updateTex, 0)
+          gl.uniform2f(locs.updateDelta, 1 / simSize, 1 / simSize)
+          gl.bindVertexArray(quadVao)
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+          const tmp = current.targetA
+          current.targetA = current.targetB
+          current.targetB = tmp
+
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+          gl.viewport(0, 0, canvas.width, canvas.height)
+          gl.useProgram(renderProg)
+          gl.activeTexture(gl.TEXTURE0)
+          gl.bindTexture(gl.TEXTURE_2D, current.targetA.tex)
+          gl.uniform1i(locs.renderTex, 0)
+          gl.uniform1f(locs.renderTime, (now - startTime) * 0.001)
+          gl.uniform2f(locs.renderRes, canvas.width, canvas.height)
+          gl.bindVertexArray(quadVao)
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+        }
+
+        rafRef.current = requestAnimationFrame(tick)
       }
-      rafId = requestAnimationFrame(tick)
+
+      rafRef.current = requestAnimationFrame(tick)
     }
-
-    window.addEventListener('resize', resizeCanvas, { passive: true })
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-    canvas.addEventListener('webglcontextlost', onContextLost)
-
-    rafId = requestAnimationFrame(tick)
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId)
-      window.removeEventListener('resize', resizeCanvas)
       window.removeEventListener('pointermove', onPointerMove)
-      canvas.removeEventListener('webglcontextlost', onContextLost)
-      gl.deleteVertexArray(quadVao)
-      gl.deleteBuffer(quadBuf)
-      gl.deleteProgram(dropProg)
-      gl.deleteProgram(updateProg)
-      gl.deleteProgram(renderProg)
-      if (targetA) {
-        gl.deleteFramebuffer(targetA.fbo)
-        gl.deleteTexture(targetA.tex)
-      }
-      if (targetB) {
-        gl.deleteFramebuffer(targetB.fbo)
-        gl.deleteTexture(targetB.tex)
-      }
     }
-  }, [active, reducedMotion])
+  }, [active, addDrop, initGpu, reducedMotion])
 
   return (
     <div
