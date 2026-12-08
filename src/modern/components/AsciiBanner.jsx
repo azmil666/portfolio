@@ -3,15 +3,26 @@ import { useEffect, useRef, useState } from 'react'
 const RAMP = '   .:-=+*#'
 
 /**
- * Coastal sunset hero banner displaying the source image clearly with a
- * subtle low-opacity ASCII texture overlay, soft bottom fade, and dotted fallback.
+ * Coastal sunset hero banner displaying a muted looping video backdrop
+ * (`/modern/vid.mp4`) with `/modern/banner.jpg` as poster/fallback,
+ * reduced-motion static image support, subtle ASCII texture, and bottom fade.
  */
-export default function AsciiBanner({ src }) {
+export default function AsciiBanner({ src, videoSrc }) {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
   const imgRef = useRef(null)
+  const videoRef = useRef(null)
+
   const [loadedSrc, setLoadedSrc] = useState(null)
+  const [failedVideoSrc, setFailedVideoSrc] = useState(null)
+
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+
   const hasImage = Boolean(src) && loadedSrc === src
+  const showVideo =
+    !reducedMotion && Boolean(videoSrc) && failedVideoSrc !== videoSrc
 
   useEffect(() => {
     if (!src) return
@@ -34,6 +45,15 @@ export default function AsciiBanner({ src }) {
       cancelled = true
     }
   }, [src])
+
+  useEffect(() => {
+    if (!showVideo || !videoRef.current) return
+    const video = videoRef.current
+    video.muted = true
+    video.play().catch(() => {
+      // Autoplay handled silently; poster/fallback image remains visible
+    })
+  }, [showVideo, videoSrc])
 
   useEffect(() => {
     if (!hasImage || !imgRef.current || !containerRef.current || !canvasRef.current) {
@@ -61,7 +81,6 @@ export default function AsciiBanner({ src }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, width, height)
 
-      // Wider cell spacing so the underlying coastal skyline remains crisp
       const cellW = 10
       const cellH = 14
       const cols = Math.max(1, Math.floor(width / cellW))
@@ -128,7 +147,7 @@ export default function AsciiBanner({ src }) {
   return (
     <div
       ref={containerRef}
-      className={`ascii-banner${hasImage ? '' : ' ascii-banner--fallback'}`}
+      className={`ascii-banner${hasImage || showVideo ? '' : ' ascii-banner--fallback'}`}
       aria-hidden="true"
     >
       {hasImage && (
@@ -136,6 +155,21 @@ export default function AsciiBanner({ src }) {
           src={src}
           alt=""
           className="ascii-banner-img"
+        />
+      )}
+      {showVideo && (
+        <video
+          ref={videoRef}
+          src={videoSrc}
+          poster={src}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          onError={() => setFailedVideoSrc(videoSrc)}
+          className="ascii-banner-img ascii-banner-video"
         />
       )}
       {hasImage && <canvas ref={canvasRef} className="ascii-banner-canvas" />}

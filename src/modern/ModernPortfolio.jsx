@@ -150,7 +150,7 @@ export default function ModernPortfolio() {
             <SoundToggle enabled={soundEnabled} onToggle={handleToggleSound} />
           }
         />
-        <AsciiBanner src={PROFILE.banner} />
+        <AsciiBanner src={PROFILE.banner} videoSrc={PROFILE.bannerVideo} />
         <Identity collapsed={stickyVisible} sentinelRef={heroSentinelRef} />
         <main>
           <About />

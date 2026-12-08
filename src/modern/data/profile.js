@@ -5,6 +5,7 @@ export const PROFILE = {
   location: 'Kochi, India',
   avatar: '/modern/icon.svg',
   banner: '/modern/banner.jpg',
+  bannerVideo: '/modern/vid.mp4',
   musicUrl: '/audio/vice-city.mp3',
   email: 'azmilmohammed369@email.com',
   github: {
