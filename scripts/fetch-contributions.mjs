@@ -3,11 +3,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const USERNAME = 'azmil666'
-const TOKEN = process.env.GITHUB_TOKEN
+const TOKEN = process.env.GH_CONTRIBUTIONS_TOKEN || process.env.GITHUB_TOKEN
 
 if (!TOKEN) {
-  console.error('Missing GITHUB_TOKEN environment variable.')
-  console.error('Usage: GITHUB_TOKEN=ghp_xxx node scripts/fetch-contributions.mjs')
+  console.error('Missing GH_CONTRIBUTIONS_TOKEN or GITHUB_TOKEN environment variable.')
   process.exit(1)
 }
 
