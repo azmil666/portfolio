@@ -8,11 +8,15 @@ import { soundManager } from '../utils/audio.js'
  * Never autoplays, never persists playing state across visits, and handles
  * missing audio files gracefully without repeated console errors.
  */
-export default function MusicToggle() {
+export default function MusicToggle({ onPlayingChange = null }) {
   const [playing, setPlaying] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const audioRef = useRef(null)
   const wasPlayingBeforeHideRef = useRef(false)
+
+  useEffect(() => {
+    onPlayingChange?.(playing)
+  }, [playing, onPlayingChange])
 
   useEffect(() => {
     const onVisibilityChange = () => {

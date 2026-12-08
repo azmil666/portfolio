@@ -12,6 +12,7 @@ import Skills from './components/Skills.jsx'
 import SoundToggle from './components/SoundToggle.jsx'
 import StickyHeader from './components/StickyHeader.jsx'
 import TopStrip from './components/TopStrip.jsx'
+import WaterBackground from './components/WaterBackground.jsx'
 import { PROFILE } from './data/profile.js'
 import { useActiveSection } from './hooks/useActiveSection.js'
 import { useReveal } from './hooks/useReveal.js'
@@ -34,6 +35,7 @@ function getInitialSound() {
 export default function ModernPortfolio() {
   const [soundEnabled, setSoundEnabled] = useState(getInitialSound)
   const [stickyVisible, setStickyVisible] = useState(false)
+  const [waterActive, setWaterActive] = useState(false)
 
   const rootRef = useRef(null)
   const heroSentinelRef = useRef(null)
@@ -123,9 +125,11 @@ export default function ModernPortfolio() {
       id="top"
       ref={rootRef}
       className="modern-root"
+      data-theme={waterActive ? 'water' : undefined}
       onClick={handleClick}
       onPointerOver={handlePointerOver}
     >
+      <WaterBackground active={waterActive} />
       <div className="vice-grain" aria-hidden="true" />
 
       <StickyHeader
@@ -156,7 +160,7 @@ export default function ModernPortfolio() {
       </div>
 
       <div className="floating-controls">
-        <MusicToggle />
+        <MusicToggle onPlayingChange={setWaterActive} />
         <ScrollTop />
       </div>
     </div>
