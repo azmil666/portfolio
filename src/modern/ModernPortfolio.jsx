@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import About from './components/About.jsx'
+import Achievements from './components/Achievements.jsx'
 import AsciiBanner from './components/AsciiBanner.jsx'
+import Certifications from './components/Certifications.jsx'
 import Contact from './components/Contact.jsx'
 import ContributionGraph from './components/ContributionGraph.jsx'
+import Education from './components/Education.jsx'
 import Footer from './components/Footer.jsx'
 import Identity from './components/Identity.jsx'
 import MusicToggle from './components/MusicToggle.jsx'
@@ -151,6 +154,9 @@ export default function ModernPortfolio() {
         <main>
           <About />
           <Projects />
+          <Education />
+          <Achievements />
+          <Certifications />
           <Skills />
           <ContributionGraph />
           <Contact />

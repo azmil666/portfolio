@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 
 const SECTION_ROLES = [
   { id: 'about', label: 'Software Engineering Student' },
-  { id: 'western-portal', label: 'Interactive 3D Edition' },
   { id: 'projects', label: 'Selected Projects' },
+  { id: 'education', label: 'Education' },
+  { id: 'achievements', label: 'Achievements' },
+  { id: 'certifications', label: 'Certifications' },
   { id: 'skills', label: 'Tech Stack' },
   { id: 'contact', label: 'Get in touch' },
 ]

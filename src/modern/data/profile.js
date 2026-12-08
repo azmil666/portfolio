@@ -71,4 +71,59 @@ export const PROFILE = {
       external: true,
     },
   ],
+  education: [
+    {
+      title: 'B.Tech in Computer Science and Engineering',
+      institution: 'Government Model Engineering College, Kochi',
+      duration: '2024 – 2028',
+      location: 'Kochi, Kerala, India',
+      kind: 'college',
+    },
+    {
+      title: 'School Education',
+      institution: 'Talent Public School, Kochi',
+      duration: 'Until 2023',
+      location: '',
+      kind: 'school',
+    },
+  ],
+  achievements: [
+    {
+      title: 'Open Source Quest',
+      description: 'Secured 2nd place in an open-source competition.',
+      category: 'COMPETITION',
+      highlight: true,
+      kind: 'competition',
+    },
+    {
+      title: 'GHCI Hackathon',
+      description: 'Participated in the GHCI hackathon.',
+      category: 'HACKATHON',
+      highlight: false,
+      kind: 'hackathon',
+    },
+  ],
+  certifications: [
+    {
+      title: 'Google Cloud Study Jam',
+      description: 'Cloud Computing & Kubernetes',
+      organisation: 'Google Cloud',
+      year: '2025',
+      brand: 'gcp',
+    },
+    {
+      title: 'Python Essentials 1',
+      description: '',
+      organisation: 'Cisco Networking Academy',
+      year: '2025',
+      brand: 'cisco',
+    },
+    {
+      title: 'Endpoint Security & Introduction to Cybersecurity',
+      description: '',
+      organisation: 'Cisco Networking Academy',
+      year: '2025',
+      brand: 'cisco',
+    },
+  ],
 }
