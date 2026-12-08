@@ -58,15 +58,31 @@ export const PROFILE = {
   ],
   links: [
     {
+      key: 'western',
       label: '3D Portfolio',
       value: 'launch',
       href: '/western.html',
       external: false,
     },
     {
+      key: 'repositories',
       label: 'Repositories',
       value: 'azmil666',
       href: 'https://github.com/azmil666?tab=repositories',
+      external: true,
+    },
+    {
+      key: 'leetcode',
+      label: 'LeetCode',
+      value: 'azmil666',
+      href: 'https://leetcode.com/azmil666',
+      external: true,
+    },
+    {
+      key: 'hackerrank',
+      label: 'HackerRank',
+      value: 'azmil666',
+      href: 'https://hackerrank.com/azmil666',
       external: true,
     },
   ],

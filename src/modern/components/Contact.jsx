@@ -1,10 +1,35 @@
-import { LuLink, LuSend } from 'react-icons/lu'
+import { createElement } from 'react'
+import { FaLinkedin } from 'react-icons/fa'
+import {
+  LuCompass,
+  LuFileText,
+  LuFolderGit2,
+  LuLink,
+  LuMail,
+  LuSend,
+} from 'react-icons/lu'
+import { SiGithub, SiHackerrank, SiLeetcode } from 'react-icons/si'
 import { PROFILE } from '../data/profile.js'
 
-function RowLink({ label, value, href, external = true, isTodo = false }) {
+const LINK_ICONS = {
+  western: LuCompass,
+  repositories: LuFolderGit2,
+  leetcode: SiLeetcode,
+  hackerrank: SiHackerrank,
+}
+
+function RowLink({ label, value, href, icon, external = true, isTodo = false }) {
   return (
     <div className="info-row">
-      <span className="info-row-label">{label}</span>
+      <span className="info-row-label">
+        {icon &&
+          createElement(icon, {
+            size: 14,
+            className: 'info-row-icon',
+            'aria-hidden': true,
+          })}
+        <span>{label}</span>
+      </span>
       {isTodo ? (
         <span
           className="info-row-value info-row-value--todo"
@@ -27,7 +52,7 @@ function RowLink({ label, value, href, external = true, isTodo = false }) {
 }
 
 /**
- * Two-column Contact and Links section with dashed row separators.
+ * Two-column Contact and Links section with dashed row separators and icons.
  */
 export default function Contact() {
   const hasResume = Boolean(PROFILE.resumeUrl)
@@ -49,22 +74,26 @@ export default function Contact() {
               label="Email"
               value={PROFILE.email}
               href={`mailto:${PROFILE.email}`}
+              icon={LuMail}
               external={false}
             />
             <RowLink
               label="GitHub"
               value={PROFILE.github.handle}
               href={PROFILE.github.url}
+              icon={SiGithub}
             />
             <RowLink
               label="LinkedIn"
               value={PROFILE.linkedin.handle}
               href={PROFILE.linkedin.url}
+              icon={FaLinkedin}
             />
             <RowLink
               label="Resume"
               value={hasResume ? 'View ↗' : 'TODO'}
               href={hasResume ? PROFILE.resumeUrl : '#'}
+              icon={LuFileText}
               isTodo={!hasResume}
             />
           </div>
@@ -82,6 +111,7 @@ export default function Contact() {
                 label={item.label}
                 value={item.value}
                 href={item.href}
+                icon={LINK_ICONS[item.key] || LuLink}
                 external={item.external}
               />
             ))}

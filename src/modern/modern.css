@@ -1142,9 +1142,23 @@ html:has(.modern-root[data-theme='water']) body {
 }
 
 .info-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.info-row-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color 150ms ease;
+}
+
+.info-row:hover .info-row-icon {
+  color: var(--pink);
 }
 
 .info-row-value {
