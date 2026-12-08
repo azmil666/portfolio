@@ -60,7 +60,7 @@ export const PROFILE = {
   links: [
     {
       label: '3D Portfolio',
-      value: 'website',
+      value: 'launch',
       href: '/western.html',
       external: false,
     },
@@ -90,23 +90,23 @@ export const PROFILE = {
   achievements: [
     {
       title: 'Open Source Quest',
-      description: 'Secured 2nd place in an open-source competition.',
+      description:
+        'Secured 2nd place in Open Source Quest, working on projects across machine learning and web development. Explored practical ways to combine ML concepts with web-based applications through hands-on development.',
       category: 'COMPETITION',
-      highlight: true,
       kind: 'competition',
     },
     {
       title: 'GHCI Hackathon',
-      description: 'Participated in the GHCI hackathon.',
+      description:
+        'Participated in the GHCI Hackathon, developing an offline AI-powered disaster alert system with Flutter support. Focused on making critical disaster information and alerts accessible even without an active internet connection.',
       category: 'HACKATHON',
-      highlight: false,
       kind: 'hackathon',
     },
   ],
   certifications: [
     {
-      title: 'Google Cloud Study Jam',
-      description: 'Cloud Computing & Kubernetes',
+      title: 'Cloud Computing & Kubernetes',
+      description: '',
       organisation: 'Google Cloud',
       year: '2025',
       brand: 'gcp',
