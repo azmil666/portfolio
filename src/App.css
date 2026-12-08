@@ -113,6 +113,7 @@ html, body {
     cursor: pointer;
     padding: 6px 14px;
     border-bottom: 1px solid transparent;
+    text-decoration: none;
     transition: all 0.3s;
   }
 

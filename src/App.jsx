@@ -454,6 +454,9 @@ function HUD({ currentSection, onNavClick }) {
             {item.label}
           </button>
         ))}
+        <a href="/" className="hud-nav-btn">
+          Return
+        </a>
       </nav>
     </div>
   );
