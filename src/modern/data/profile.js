@@ -17,8 +17,7 @@ export const PROFILE = {
     handle: 'in/azmil-mohammed',
     url: 'https://linkedin.com/in/azmil-mohammed',
   },
-  // TODO: Add your resume URL (e.g. '/resume.pdf' or external link)
-  resumeUrl: '',
+  resumeUrl: '/resume.pdf',
   projects: [
     {
       name: 'Loomi',

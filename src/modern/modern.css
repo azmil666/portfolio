@@ -239,11 +239,7 @@ html:has(.modern-root[data-theme='water']) body {
     0 6px 18px rgba(23, 108, 115, 0.18);
 }
 
-.modern-root[data-theme='water'] .resume-icon-box--gcp {
-  color: #2b7de9;
-  background-color: rgba(212, 245, 244, 0.84);
-}
-
+.modern-root[data-theme='water'] .resume-icon-box--gcp,
 .modern-root[data-theme='water'] .resume-icon-box--cisco {
   color: #049fd9;
   background-color: rgba(212, 245, 244, 0.84);
