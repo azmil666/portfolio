@@ -187,6 +187,7 @@ export default function MobileMenu({ onNavClick, setMenuOpen, playOpen, playClos
             -webkit-tap-highlight-color: transparent;
             display: flex;
             align-items: center;
+            text-decoration: none;
           }
             .rdr-btn::after {
             content: '';
@@ -208,6 +209,7 @@ export default function MobileMenu({ onNavClick, setMenuOpen, playOpen, playClos
           .rdr-panel.is-open .rdr-btn:nth-child(2) { transition-delay: 0.25s; }
           .rdr-panel.is-open .rdr-btn:nth-child(3) { transition-delay: 0.35s; }
           .rdr-panel.is-open .rdr-btn:nth-child(4) { transition-delay: 0.45s; }
+          .rdr-panel.is-open .rdr-btn:nth-child(5) { transition-delay: 0.55s; }
 
           .rdr-panel.is-open .rdr-btn {
             opacity: 1;
@@ -281,6 +283,7 @@ export default function MobileMenu({ onNavClick, setMenuOpen, playOpen, playClos
 <button className="rdr-btn" onClick={() => handleNav(2)}>Projects</button>
 <button className="rdr-btn" onClick={() => handleNav(3)}>Skills</button>
 <button className="rdr-btn" onClick={() => handleNav(4)}>Contact</button>
+<a href="/" className="rdr-btn" onClick={() => { playClose(); setOpen(false); }}>Return</a>
         </div>
       </nav>
     </div>
