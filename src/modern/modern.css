@@ -33,6 +33,12 @@
 
   --btn-bg: #30313a;
   --btn-hover: #383944;
+  --icon-surface: #292a31;
+  --icon-surface-hover: #383944;
+  --icon-fg: #c4c1ca;
+  --surface-panel: #292a31;
+  --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.32), 0 0 0 1px var(--pink-glow);
+  --shadow-floating: 0 6px 18px rgba(0, 0, 0, 0.32);
   --live-dot: #73d5d5;
   --focus-ring: #f5a0b8;
 
@@ -127,40 +133,46 @@ body {
 }
 
 .modern-root[data-theme='water'] {
-  --bg: rgba(225, 250, 248, 0.66);
-  --bg-secondary: rgba(255, 255, 255, 0.68);
-  --bg-elevated: rgba(255, 255, 255, 0.78);
-  --bg-card: rgba(255, 255, 255, 0.72);
-  --bg-inset: rgba(183, 237, 240, 0.48);
-  --bg-sticky: rgba(225, 250, 248, 0.84);
+  --bg: rgba(183, 237, 240, 0.72);
+  --bg-secondary: rgba(210, 245, 244, 0.72);
+  --bg-elevated: rgba(196, 241, 241, 0.8);
+  --bg-card: rgba(221, 247, 245, 0.74);
+  --bg-inset: rgba(142, 220, 232, 0.42);
+  --bg-sticky: rgba(212, 245, 244, 0.86);
 
   --text: #152a36;
-  --text-secondary: #2c4a58;
-  --text-muted: #3c6575;
-  --text-subtle: #4f7b8c;
+  --text-secondary: #355464;
+  --text-muted: #4b6978;
+  --text-subtle: #536b78;
 
-  --line: rgba(23, 108, 115, 0.22);
-  --line-strong: rgba(23, 108, 115, 0.36);
-  --dot: rgba(23, 108, 115, 0.22);
+  --line: rgba(56, 143, 173, 0.22);
+  --line-strong: rgba(56, 143, 173, 0.36);
+  --dot: rgba(56, 143, 173, 0.22);
 
   --pink: #c94b76;
   --pink-soft: #e06a92;
   --pink-muted: #d95d84;
-  --pink-glow: rgba(245, 160, 184, 0.24);
-  --line-pink: rgba(201, 75, 118, 0.44);
+  --pink-glow: rgba(201, 75, 118, 0.16);
+  --line-pink: rgba(201, 75, 118, 0.42);
 
   --blue: #176c73;
-  --cyan-soft: #176c73;
+  --cyan-soft: #1e7c8a;
   --blue-muted: #388fad;
-  --blue-glow: rgba(115, 213, 213, 0.24);
-  --line-blue: rgba(23, 108, 115, 0.42);
+  --blue-glow: rgba(84, 185, 197, 0.24);
+  --line-blue: rgba(56, 143, 173, 0.44);
 
-  --btn-bg: rgba(255, 255, 255, 0.76);
-  --btn-hover: rgba(225, 250, 248, 0.94);
+  --btn-bg: rgba(221, 247, 245, 0.76);
+  --btn-hover: rgba(183, 237, 240, 0.92);
+  --icon-surface: rgba(196, 241, 241, 0.74);
+  --icon-surface-hover: rgba(142, 220, 232, 0.78);
+  --icon-fg: #1b3a4b;
+  --surface-panel: rgba(214, 245, 244, 0.72);
+  --shadow-card: 0 10px 26px rgba(23, 108, 115, 0.14), 0 0 0 1px var(--pink-glow);
+  --shadow-floating: 0 6px 18px rgba(23, 108, 115, 0.16);
   --live-dot: #176c73;
   --focus-ring: #176c73;
 
-  --contrib-0: rgba(183, 237, 240, 0.55);
+  --contrib-0: rgba(183, 237, 240, 0.48);
   --contrib-1: #8edce8;
   --contrib-2: #54b9c5;
   --contrib-3: #388fad;
@@ -171,7 +183,7 @@ body {
 }
 
 .modern-root[data-theme='water'] .modern-column {
-  background-color: rgba(225, 250, 248, 0.05);
+  background-color: rgba(183, 237, 240, 0.06);
 }
 
 html:has(.modern-root[data-theme='water']) body {
@@ -179,12 +191,16 @@ html:has(.modern-root[data-theme='water']) body {
   transition: background-color 1100ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.modern-root[data-theme='water'] .ascii-banner-atmosphere {
+  opacity: 0.3;
+}
+
 .modern-root[data-theme='water'] .ascii-banner-fade {
   background: linear-gradient(
     to bottom,
     transparent 38%,
     rgba(183, 237, 240, 0.25) 78%,
-    rgba(225, 250, 248, 0.44) 100%
+    rgba(183, 237, 240, 0.46) 100%
   );
 }
 
@@ -197,26 +213,40 @@ html:has(.modern-root[data-theme='water']) body {
 }
 
 .modern-root[data-theme='water'] .project-card {
-  background: rgba(255, 255, 255, 0.68);
-  box-shadow: 0 8px 24px rgba(23, 108, 115, 0.08);
+  background: linear-gradient(
+    180deg,
+    rgba(221, 247, 245, 0.74) 0%,
+    rgba(196, 241, 241, 0.7) 100%
+  );
+  box-shadow: 0 8px 22px rgba(23, 108, 115, 0.08);
 }
 
 .modern-root[data-theme='water'] .project-card:hover {
-  box-shadow: 0 12px 30px rgba(23, 108, 115, 0.16), 0 0 0 1px var(--pink-glow);
+  box-shadow: var(--shadow-card);
 }
 
 .modern-root[data-theme='water'] .modern-footer {
-  background-color: rgba(225, 250, 248, 0.42);
+  background-color: rgba(183, 237, 240, 0.46);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
 
 .modern-root[data-theme='water'] .music-toggle-btn--playing {
   border-color: var(--blue);
-  background-color: rgba(225, 250, 248, 0.9);
+  background-color: rgba(142, 220, 232, 0.88);
   color: var(--blue);
   box-shadow: 0 0 0 3px rgba(115, 213, 213, 0.38),
     0 6px 18px rgba(23, 108, 115, 0.18);
+}
+
+.modern-root[data-theme='water'] .resume-icon-box--gcp {
+  color: #2b7de9;
+  background-color: rgba(212, 245, 244, 0.84);
+}
+
+.modern-root[data-theme='water'] .resume-icon-box--cisco {
+  color: #049fd9;
+  background-color: rgba(212, 245, 244, 0.84);
 }
 
 .vice-grain {
@@ -475,10 +505,11 @@ html:has(.modern-root[data-theme='water']) body {
   height: 78px;
   border-radius: 16px;
   border: 2px solid var(--bg);
-  box-shadow: 0 0 0 1px var(--line-strong), 0 10px 24px rgba(0, 0, 0, 0.35);
-  background-color: var(--bg-secondary);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-floating);
+  background-color: var(--icon-surface);
   object-fit: cover;
   padding: 6px;
+  transition: background-color 800ms ease, border-color 800ms ease, box-shadow 800ms ease;
 }
 
 .identity-name {
@@ -654,7 +685,7 @@ html:has(.modern-root[data-theme='water']) body {
 .project-card:hover {
   transform: translateY(-2px);
   border-color: var(--line-pink);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32), 0 0 0 1px var(--pink-glow);
+  box-shadow: var(--shadow-card);
 }
 
 .project-card-top {
@@ -871,8 +902,9 @@ html:has(.modern-root[data-theme='water']) body {
   height: 36px;
   border-radius: 9px;
   border: 1px solid var(--line-strong);
-  background-color: var(--bg-secondary);
-  color: var(--text-secondary);
+  background-color: var(--icon-surface);
+  color: var(--icon-fg);
+  transition: background-color 800ms ease, border-color 800ms ease, color 800ms ease;
 }
 
 .resume-icon-box--accent {
@@ -995,8 +1027,8 @@ html:has(.modern-root[data-theme='water']) body {
   height: 44px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background-color: var(--bg-secondary);
-  color: var(--text-secondary);
+  background-color: var(--icon-surface);
+  color: var(--icon-fg);
   transition: color 160ms ease, border-color 160ms ease,
     background-color 160ms ease, transform 160ms ease;
 }
@@ -1004,7 +1036,7 @@ html:has(.modern-root[data-theme='water']) body {
 .skill-tile:hover {
   color: var(--blue);
   border-color: var(--line-blue);
-  background-color: var(--bg-elevated);
+  background-color: var(--icon-surface-hover);
   transform: translateY(-2px);
 }
 
@@ -1013,7 +1045,8 @@ html:has(.modern-root[data-theme='water']) body {
   padding: 16px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background-color: var(--bg-secondary);
+  background-color: var(--surface-panel);
+  transition: background-color 800ms ease, border-color 800ms ease;
 }
 
 .contrib-grid {
@@ -1366,9 +1399,9 @@ html:has(.modern-root[data-theme='water']) body {
   height: 40px;
   border-radius: 10px;
   border: 1px solid var(--line-strong);
-  background-color: var(--bg-elevated);
+  background-color: var(--btn-bg);
   color: var(--text);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--shadow-floating);
   cursor: pointer;
   transition: opacity 180ms ease, transform 180ms ease,
     background-color 160ms ease, border-color 160ms ease, color 160ms ease;

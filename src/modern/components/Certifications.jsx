@@ -23,7 +23,9 @@ export default function Certifications() {
           return (
             <div key={item.title} className="resume-entry">
               <div className="resume-icon-col" aria-hidden="true">
-                <span className="resume-icon-box resume-icon-box--brand">
+                <span
+                  className={`resume-icon-box resume-icon-box--brand resume-icon-box--${item.brand}`}
+                >
                   <BrandIcon size={17} />
                 </span>
               </div>

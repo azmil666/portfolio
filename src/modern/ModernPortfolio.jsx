@@ -105,6 +105,7 @@ export default function ModernPortfolio() {
   }, [])
 
   const handleClick = useCallback((e) => {
+    if (e.target.closest('.music-toggle-btn')) return
     if (e.target.closest('a, button')) {
       soundManager.playClick()
     }

@@ -67,7 +67,7 @@ class SoundManager {
   }
 
   playToggle(isOn) {
-    if (!isOn && !this.enabled) return
+    if (!this.enabled) return
     if (isOn) {
       this.playTone(480, 720, 0.048, 0.022)
     } else {

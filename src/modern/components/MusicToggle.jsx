@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LuMusic, LuPause } from 'react-icons/lu'
 import { PROFILE } from '../data/profile.js'
-import { soundManager } from '../utils/audio.js'
 
 /**
  * Floating background music toggle.
@@ -82,7 +81,6 @@ export default function MusicToggle({ onPlayingChange = null }) {
     if (!audio.paused) {
       audio.pause()
       setPlaying(false)
-      soundManager.playToggle(false)
       return
     }
 
@@ -90,7 +88,6 @@ export default function MusicToggle({ onPlayingChange = null }) {
       await audio.play()
       setPlaying(true)
       setUnavailable(false)
-      soundManager.playToggle(true)
     } catch {
       setPlaying(false)
       setUnavailable(true)
