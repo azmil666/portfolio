@@ -12,7 +12,7 @@ export default function Footer() {
       </div>
       <div className="footer-horizon" aria-hidden="true">
         <span className="footer-horizon-line" />
-        <span className="footer-horizon-mark">MIAMI · KOCHI</span>
+        <span className="footer-horizon-mark">KOCHI</span>
         <span className="footer-horizon-line" />
       </div>
     </footer>
