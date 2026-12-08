@@ -3,9 +3,9 @@ export const PROFILE = {
   role: 'Software Engineering Student',
   tagline: 'Building full-stack systems & ML-driven applications.',
   location: 'Kochi, India',
-  avatar: '/modern/icon.svg', // TODO: Replace with personal avatar image when ready
-  banner: '/modern/banner.jpg', // TODO: Replace or update /public/modern/banner.jpg as desired
-  musicUrl: '/audio/vice-city.mp3', // TODO: Place your background track at public/audio/vice-city.mp3
+  avatar: '/modern/icon.svg',
+  banner: '/modern/banner.jpg',
+  musicUrl: '/audio/vice-city.mp3',
   email: 'azmilmohammed369@email.com',
   github: {
     label: 'github.com/azmil666',

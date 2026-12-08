@@ -23,11 +23,13 @@ export default function About() {
       </h2>
 
       <div className="about-copy">
+
         <p>
-          I&apos;m a software engineering student building full-stack systems and
-          ML-driven applications, with a focus on clean architecture and
-          real-world execution.
+          I build software applications and tools, taking ideas from concept to
+          implementation. I explore different technologies, experiment with Python,
+          and use AI-assisted tools to improve how I develop and build.
         </p>
+
         <p>
           Mostly working across{' '}
           <TechInline icon={SiReact} label="React" />,{' '}
@@ -35,8 +37,10 @@ export default function About() {
           <TechInline icon={SiNodedotjs} label="Node.js" />,{' '}
           <TechInline icon={SiPython} label="Python" />, and{' '}
           <TechInline icon={SiFastapi} label="FastAPI" />{' '}
-          — turning ideas into fast, reliable products from UI to backend.
+          — developing across the frontend and backend while exploring new tools,
+          workflows, and practical applications.
         </p>
+
       </div>
     </section>
   )
