@@ -1,7 +1,8 @@
 import { FaLinkedin } from 'react-icons/fa'
-import { LuArrowUpRight, LuCompass, LuFileText, LuMail } from 'react-icons/lu'
+import { LuArrowUpRight, LuFileText, LuMail } from 'react-icons/lu'
 import { SiGithub } from 'react-icons/si'
 import { PROFILE } from '../data/profile.js'
+import LinkGlyph from './LinkGlyph.jsx'
 
 /**
  * Identity hero with overlapping avatar, name, role, tagline, and social/resume row.
@@ -84,7 +85,7 @@ export default function Identity({ collapsed = false, sentinelRef = null }) {
         <span className="identity-actions-sep" aria-hidden="true" />
 
         <a href="/western.html" className="action-pill">
-          <LuCompass size={14} aria-hidden="true" />
+          <LinkGlyph size={14} />
           <span>Explore 3D Portfolio</span>
           <LuArrowUpRight size={14} aria-hidden="true" />
         </a>

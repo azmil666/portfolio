@@ -1,4 +1,5 @@
-import { LuArrowRight, LuCompass } from 'react-icons/lu'
+import { LuArrowRight } from 'react-icons/lu'
+import LinkGlyph from './LinkGlyph.jsx'
 
 /**
  * Portal card linking to the standalone 3D western portfolio (/western.html).
@@ -13,7 +14,7 @@ export default function WesternCard() {
     >
       <div className="western-card">
         <div className="western-card-label">
-          <LuCompass size={13} aria-hidden="true" />
+          <LinkGlyph size={13} />
           <span>ALSO AVAILABLE</span>
         </div>
 

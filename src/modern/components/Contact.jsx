@@ -1,7 +1,6 @@
 import { createElement } from 'react'
 import { FaLinkedin } from 'react-icons/fa'
 import {
-  LuCompass,
   LuFileText,
   LuFolderGit2,
   LuLink,
@@ -10,9 +9,10 @@ import {
 } from 'react-icons/lu'
 import { SiGithub, SiHackerrank, SiLeetcode } from 'react-icons/si'
 import { PROFILE } from '../data/profile.js'
+import LinkGlyph from './LinkGlyph.jsx'
 
 const LINK_ICONS = {
-  western: LuCompass,
+  western: LinkGlyph,
   repositories: LuFolderGit2,
   leetcode: SiLeetcode,
   hackerrank: SiHackerrank,
