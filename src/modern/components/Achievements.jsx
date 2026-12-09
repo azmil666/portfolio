@@ -16,6 +16,21 @@ function OpenSourceQuestIcon() {
   )
 }
 
+const PLACEMENT_HIGHLIGHT_RE = /(2nd place)/i
+
+function renderDescription(description, isCompetition) {
+  if (!isCompetition) return description
+  return description.split(PLACEMENT_HIGHLIGHT_RE).map((part, index) =>
+    PLACEMENT_HIGHLIGHT_RE.test(part) ? (
+      <span key={index} className="achievement-highlight">
+        {part}
+      </span>
+    ) : (
+      part
+    )
+  )
+}
+
 /**
  * Achievements section highlighting competition and hackathon participation.
  */
@@ -51,7 +66,9 @@ export default function Achievements() {
                   <h3 className="resume-title">{item.title}</h3>
                   <span className="resume-tag">{item.category}</span>
                 </div>
-                <p className="resume-desc">{item.description}</p>
+                <p className="resume-desc">
+                  {renderDescription(item.description, isCompetition)}
+                </p>
               </div>
             </div>
           )

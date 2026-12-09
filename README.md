@@ -1,84 +1,43 @@
-# 🎮 Western 3D Portfolio(Threejs)
+# Azmil Mohammed
 
-<p align="center">
-  <img src="/docs/ss.webp" alt="Portfolio Preview" width="100%" />
-</p>
-
-An immersive, interactive portfolio built to go beyond the traditional scroll-based experience.
-
-Instead of static sections, this portfolio is designed as a **3D western-themed environment** where users explore a “town” — each space representing a part of myself, skills, and projects.
+Software engineering student building full-stack applications and web tools. This repository houses two distinct versions of my personal portfolio — an editorial primary site and a 3D western town — both live at **[azmil.xyz](https://www.azmil.xyz)**.
 
 ---
 
-## 🌐 Live Website
-🔗 https://www.azmil.xyz
+### Modern Portfolio
+
+A minimal, single-column layout with a looping hero backdrop, project previews, skills, GitHub activity, and an optional Graphite / Water theme switch.
+
+![Modern Portfolio — Hero](docs/modern-hero.webp)
+
+![Modern Portfolio — Selected Projects](docs/modern-projects.webp)
+
+### Western 3D
+
+A separate 3D western town where each building and trail stop opens a different part of the portfolio, complete with day/night lighting and audio.
+
+![Western 3D Portfolio](docs/western-town.webp)
 
 ---
 
-## ✨ Concept
+### Stack
 
-Most portfolios are static.
+React 19 · Vite 8 · Three.js · React Three Fiber · Drei · Motion · Radix UI · `react-icons` · `lucide-react`
 
-This project explores a different approach — turning a portfolio into an **experience**:
-- Movement replaces scrolling
-- Exploration replaces navigation
-- Interaction replaces passive viewing
-
-The goal was to create something **memorable, intuitive, and engaging** while still maintaining usability.
-
----
-
-## ⚙️ Tech Stack
-
-- **React** – UI structure and state management
-- **Three.js** – 3D rendering and scene control
-- **JavaScript (ES6+)** – Core logic
-- **CSS** – Styling and layout
-
----
-
-## 🚀 Features
-
-- 🎥 **Cinematic Navigation** – Smooth camera-based transitions
-- 🏜️ **3D Environment** – Western-inspired interactive world
-- 🧭 **Multiple Navigation Options** – Scroll, navigation bar, and slider
-- 🧩 **Interactive Projects** – Explore projects within the environment
-- 🎵 **Sound Design** – Optional music and sound effects
-- 🌗 **Dynamic Theme** – Day/Night mode toggle
-- ⚡ **Performance Focused** – Optimized interactions and rendering
-
----
-
-## 🧠 Key Learnings
-
-- Designing intuitive UX in a non-traditional interface
-- Managing 3D scenes efficiently in the browser
-- Balancing performance with visual quality
-- Creating smooth, responsive animations
-- Structuring interactive storytelling in web design
-
----
-
-## 🧩 Challenges
-
-- Ensuring smooth performance across devices
-- Making navigation intuitive in a 3D space
-- Avoiding overwhelming the user while keeping it engaging
-- Fine-tuning camera movement and transitions
-
----
-
-
-## 🚀 Getting Started
+### Local Setup
 
 ```bash
-git clone https://github.com/azmil666/portfolio
+git clone https://github.com/azmil666/portfolio.git
 cd portfolio
 npm install
 npm run dev
 ```
 
----
+- `npm run dev` — start the local development server
+- `npm run build` — build for production
+- `npm run preview` — preview the production build
+- `npm run lint` — run ESLint
 
-## 📬 Feedback
-Feel free to explore the portfolio and share your thoughts!
+### License
+
+[MIT](LICENSE)
