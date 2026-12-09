@@ -73,10 +73,12 @@ export default function Skills() {
             key={name}
             role="listitem"
             className="skill-tile"
-            title={name}
             aria-label={name}
           >
             {createElement(icon, { size: 20, 'aria-hidden': true })}
+            <span className="skill-tile-label" aria-hidden="true">
+              {name}
+            </span>
           </div>
         ))}
       </div>
