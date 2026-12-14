@@ -1,97 +1,166 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { LuMusic, LuPause } from 'react-icons/lu'
 import { PROFILE } from '../data/profile.js'
 
 /**
  * Floating background music toggle.
- * Never autoplays, never persists playing state across visits, and handles
- * missing audio files gracefully without repeated console errors.
+ * Pre-initializes the Audio element on mount (`preload="auto"`), activates the
+ * visual theme immediately on user click, and synchronizes state with actual
+ * audio events and tab visibility without overlapping play/pause races.
  */
-export default function MusicToggle({ onPlayingChange = null }) {
+function MusicToggle({ onPlayingChange = null }) {
   const [playing, setPlaying] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
+
   const audioRef = useRef(null)
+  const playingRef = useRef(false)
+  const intentRef = useRef('pause')
+  const pendingPlayRef = useRef(false)
   const wasPlayingBeforeHideRef = useRef(false)
+  const onPlayingChangeRef = useRef(onPlayingChange)
 
   useEffect(() => {
-    onPlayingChange?.(playing)
-  }, [playing, onPlayingChange])
+    onPlayingChangeRef.current = onPlayingChange
+  }, [onPlayingChange])
+
+  const updatePlaying = useCallback((next) => {
+    if (playingRef.current === next) return
+    playingRef.current = next
+    setPlaying(next)
+    onPlayingChangeRef.current?.(next)
+  }, [])
+
+  const startPlayback = useCallback(
+    (audio) => {
+      intentRef.current = 'play'
+      updatePlaying(true)
+
+      if (pendingPlayRef.current) return
+      pendingPlayRef.current = true
+
+      const playPromise = audio.play()
+      if (!playPromise || typeof playPromise.then !== 'function') {
+        pendingPlayRef.current = false
+        setUnavailable(false)
+        return
+      }
+
+      playPromise.then(
+        () => {
+          pendingPlayRef.current = false
+          if (intentRef.current !== 'play') {
+            audio.pause()
+            return
+          }
+          setUnavailable(false)
+          updatePlaying(true)
+        },
+        (err) => {
+          pendingPlayRef.current = false
+          if (err?.name === 'AbortError' || intentRef.current !== 'play') {
+            return
+          }
+          intentRef.current = 'pause'
+          updatePlaying(false)
+          if (audio.error || err?.name === 'NotSupportedError') {
+            setUnavailable(true)
+          }
+        }
+      )
+    },
+    [updatePlaying]
+  )
 
   useEffect(() => {
+    const musicUrl = PROFILE.musicUrl
+    if (!musicUrl) return
+
+    const audio = new Audio()
+    audio.src = musicUrl
+    audio.loop = true
+    audio.preload = 'auto'
+    audio.volume = 0.5
+    audio.load()
+    audioRef.current = audio
+
+    const onPlay = () => {
+      if (intentRef.current === 'play') {
+        setUnavailable(false)
+        updatePlaying(true)
+      }
+    }
+
+    const onPause = () => {
+      if (pendingPlayRef.current) return
+      if (!document.hidden) {
+        intentRef.current = 'pause'
+        updatePlaying(false)
+      }
+    }
+
+    const onError = () => {
+      pendingPlayRef.current = false
+      intentRef.current = 'pause'
+      updatePlaying(false)
+      setUnavailable(true)
+    }
+
     const onVisibilityChange = () => {
-      const audio = audioRef.current
-      if (!audio) return
       if (document.hidden) {
-        wasPlayingBeforeHideRef.current = !audio.paused
-        if (!audio.paused) {
+        const wasActive = intentRef.current === 'play' || !audio.paused
+        wasPlayingBeforeHideRef.current = wasActive
+        if (wasActive) {
+          intentRef.current = 'pause'
           audio.pause()
-          setPlaying(false)
+          updatePlaying(false)
         }
       } else if (wasPlayingBeforeHideRef.current) {
         wasPlayingBeforeHideRef.current = false
-        audio
-          .play()
-          .then(() => setPlaying(true))
-          .catch(() => setPlaying(false))
+        startPlayback(audio)
       }
     }
 
+    audio.addEventListener('play', onPlay)
+    audio.addEventListener('pause', onPause)
+    audio.addEventListener('error', onError)
     document.addEventListener('visibilitychange', onVisibilityChange)
+
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange)
-      if (audioRef.current) {
-        audioRef.current.pause()
-        audioRef.current.src = ''
-        audioRef.current = null
-      }
-    }
-  }, [])
-
-  const getOrCreateAudio = () => {
-    if (audioRef.current) return audioRef.current
-    const audio = new Audio()
-    audio.src = PROFILE.musicUrl
-    audio.loop = true
-    audio.preload = 'none'
-    audio.volume = 0.5
-    audio.addEventListener('error', () => {
-      setPlaying(false)
-      setUnavailable(true)
-    })
-    audioRef.current = audio
-    return audio
-  }
-
-  const handleToggle = async () => {
-    if (!PROFILE.musicUrl) {
-      setUnavailable(true)
-      return
-    }
-
-    // Allow retrying if the user previously hit a missing file and later added it
-    if (unavailable) {
-      if (audioRef.current) {
-        audioRef.current.src = PROFILE.musicUrl
-      }
-      setUnavailable(false)
-    }
-
-    const audio = getOrCreateAudio()
-
-    if (!audio.paused) {
+      audio.removeEventListener('play', onPlay)
+      audio.removeEventListener('pause', onPause)
+      audio.removeEventListener('error', onError)
       audio.pause()
-      setPlaying(false)
+      audio.removeAttribute('src')
+      audio.load()
+      audioRef.current = null
+    }
+  }, [startPlayback, updatePlaying])
+
+  const handleToggle = () => {
+    const musicUrl = PROFILE.musicUrl
+    if (!musicUrl) {
+      setUnavailable(true)
       return
     }
 
-    try {
-      await audio.play()
-      setPlaying(true)
+    const audio = audioRef.current
+    if (!audio) return
+
+    if (unavailable) {
       setUnavailable(false)
-    } catch {
-      setPlaying(false)
-      setUnavailable(true)
+      audio.src = musicUrl
+      audio.load()
     }
+
+    if (playingRef.current || intentRef.current === 'play') {
+      intentRef.current = 'pause'
+      updatePlaying(false)
+      audio.pause()
+      return
+    }
+
+    startPlayback(audio)
   }
 
   const label = unavailable
@@ -118,3 +187,5 @@ export default function MusicToggle({ onPlayingChange = null }) {
     </button>
   )
 }
+
+export default memo(MusicToggle)
