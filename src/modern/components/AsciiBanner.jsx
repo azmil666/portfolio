@@ -5,26 +5,26 @@ const OBJECT_POS_X = 0.5
 const OBJECT_POS_Y = 0.1
 
 /**
- * Coastal sunset hero banner displaying a muted looping video backdrop
- * (`/modern/vid.mp4`) with `/modern/banner.jpg` as poster/fallback,
- * reduced-motion static image support, subtle ASCII texture, and bottom fade.
+ * Coastal sunset hero banner displaying `/modern/banner.jpg` underneath a
+ * muted looping video backdrop (`/modern/vid.mp4`), with reduced-motion
+ * static image support, subtle ASCII texture, and bottom fade.
  */
 export default function AsciiBanner({ src, videoSrc }) {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
   const videoRef = useRef(null)
-  const fallbackImgRef = useRef(null)
+  const imgRef = useRef(null)
 
   const [failedVideoSrc, setFailedVideoSrc] = useState(null)
-  const [fallbackFailed, setFallbackFailed] = useState(false)
+  const [imageFailed, setImageFailed] = useState(false)
 
   const reducedMotion =
     typeof window !== 'undefined' &&
     Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
+  const showImage = Boolean(src) && !imageFailed
   const showVideo =
     !reducedMotion && Boolean(videoSrc) && failedVideoSrc !== videoSrc
-  const showFallbackImage = !showVideo && Boolean(src) && !fallbackFailed
 
   const renderAscii = useCallback(() => {
     const container = containerRef.current
@@ -32,7 +32,7 @@ export default function AsciiBanner({ src, videoSrc }) {
     if (!container || !canvas) return
 
     const video = showVideo ? videoRef.current : null
-    const img = showFallbackImage ? fallbackImgRef.current : null
+    const img = showImage ? imgRef.current : null
 
     let media = null
     let mediaWidth = 0
@@ -120,23 +120,23 @@ export default function AsciiBanner({ src, videoSrc }) {
     } catch {
       // Ignore tainted canvas or decode errors; media remains visible
     }
-  }, [showFallbackImage, showVideo])
+  }, [showImage, showVideo])
 
   useEffect(() => {
     if (!showVideo || !videoRef.current) return
     const video = videoRef.current
     video.muted = true
     video.play().catch(() => {
-      // Autoplay handled silently; poster remains visible
+      // Autoplay handled silently; poster/fallback image remains visible
     })
   }, [showVideo, videoSrc])
 
   useEffect(() => {
-    if (!showVideo && !showFallbackImage) return
+    if (!showVideo && !showImage) return
 
     let timerId = null
     const video = showVideo ? videoRef.current : null
-    const img = showFallbackImage ? fallbackImgRef.current : null
+    const img = showImage ? imgRef.current : null
 
     renderAscii()
 
@@ -155,14 +155,23 @@ export default function AsciiBanner({ src, videoSrc }) {
       window.removeEventListener('resize', handleResize)
       if (timerId) clearTimeout(timerId)
     }
-  }, [renderAscii, showFallbackImage, showVideo])
+  }, [renderAscii, showImage, showVideo])
 
   return (
     <div
       ref={containerRef}
-      className={`ascii-banner${showVideo || showFallbackImage ? '' : ' ascii-banner--fallback'}`}
+      className={`ascii-banner${showVideo || showImage ? '' : ' ascii-banner--fallback'}`}
       aria-hidden="true"
     >
+      {showImage && (
+        <img
+          ref={imgRef}
+          src={src}
+          alt=""
+          onError={() => setImageFailed(true)}
+          className="ascii-banner-media"
+        />
+      )}
       {showVideo && (
         <video
           ref={videoRef}
@@ -178,16 +187,7 @@ export default function AsciiBanner({ src, videoSrc }) {
           className="ascii-banner-media"
         />
       )}
-      {showFallbackImage && (
-        <img
-          ref={fallbackImgRef}
-          src={src}
-          alt=""
-          onError={() => setFallbackFailed(true)}
-          className="ascii-banner-media"
-        />
-      )}
-      {(showVideo || showFallbackImage) && (
+      {(showVideo || showImage) && (
         <canvas ref={canvasRef} className="ascii-banner-canvas" />
       )}
       <div className="ascii-banner-atmosphere" />
