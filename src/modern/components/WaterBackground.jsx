@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 const VERT_SRC = `#version 300 es
 in vec2 aPos;
@@ -133,6 +133,14 @@ void main() {
 }
 `
 
+function getMaxDpr() {
+  if (typeof window === 'undefined') return 1.5
+  const cores = navigator.hardwareConcurrency || 8
+  const mem = navigator.deviceMemory || 8
+  const coarsePointer = Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+  return cores <= 4 || mem <= 4 || coarsePointer ? 1.5 : 2
+}
+
 function compileShader(gl, type, source) {
   const shader = gl.createShader(type)
   if (!shader) return null
@@ -154,7 +162,11 @@ function createProgram(gl, vertSrc, fragSrc) {
     return null
   }
   const prog = gl.createProgram()
-  if (!prog) return null
+  if (!prog) {
+    gl.deleteShader(vert)
+    gl.deleteShader(frag)
+    return null
+  }
   gl.attachShader(prog, vert)
   gl.attachShader(prog, frag)
   gl.linkProgram(prog)
@@ -170,7 +182,11 @@ function createProgram(gl, vertSrc, fragSrc) {
 function createSimTarget(gl, size, useHalfFloat) {
   const tex = gl.createTexture()
   const fbo = gl.createFramebuffer()
-  if (!tex || !fbo) return null
+  if (!tex || !fbo) {
+    if (fbo) gl.deleteFramebuffer(fbo)
+    if (tex) gl.deleteTexture(tex)
+    return null
+  }
 
   gl.bindTexture(gl.TEXTURE_2D, tex)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
@@ -197,23 +213,47 @@ function createSimTarget(gl, size, useHalfFloat) {
   return { tex, fbo }
 }
 
+function disposeGpuResources(gl, res) {
+  if (!gl || !res) return
+  if (res.quadVao) gl.deleteVertexArray(res.quadVao)
+  if (res.quadBuf) gl.deleteBuffer(res.quadBuf)
+  if (res.dropProg) gl.deleteProgram(res.dropProg)
+  if (res.updateProg) gl.deleteProgram(res.updateProg)
+  if (res.renderProg) gl.deleteProgram(res.renderProg)
+  if (res.targetA) {
+    gl.deleteFramebuffer(res.targetA.fbo)
+    gl.deleteTexture(res.targetA.tex)
+  }
+  if (res.targetB) {
+    gl.deleteFramebuffer(res.targetB.fbo)
+    gl.deleteTexture(res.targetB.tex)
+  }
+}
+
 /**
  * Full-viewport WebGL2 water surface background activated by music playback.
- * Pre-warms GPU resources during idle time and reuses them across toggles
- * for zero-spike activation and smooth fade-in / fade-out transitions.
+ * Pre-warms GPU resources during idle time, displays a CSS gradient fallback
+ * while initializing or on context loss, and reuses resources across toggles.
  */
-export default function WaterBackground({ active }) {
+function WaterBackground({ active }) {
   const canvasRef = useRef(null)
   const gpuRef = useRef(null)
   const rafRef = useRef(0)
   const stopTimerRef = useRef(0)
   const activeRef = useRef(active)
+  const startTimeRef = useRef(0)
+  const nextAutoDropRef = useRef(0)
 
   const [webglUnsupported, setWebglUnsupported] = useState(false)
+  const [gpuReady, setGpuReady] = useState(false)
+  const [contextLost, setContextLost] = useState(false)
+
   const reducedMotion =
     typeof window !== 'undefined' &&
     Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-  const useFallback = reducedMotion || webglUnsupported
+
+  const hideCanvas = reducedMotion || webglUnsupported
+  const showFallback = hideCanvas || contextLost || !gpuReady
 
   const initGpu = useCallback(() => {
     if (gpuRef.current || reducedMotion) return gpuRef.current
@@ -228,7 +268,7 @@ export default function WaterBackground({ active }) {
       powerPreference: 'low-power',
     })
 
-    if (!gl) {
+    if (!gl || gl.isContextLost()) {
       queueMicrotask(() => setWebglUnsupported(true))
       return null
     }
@@ -262,6 +302,7 @@ export default function WaterBackground({ active }) {
     }
 
     if (!targetA || !targetB) {
+      disposeGpuResources(gl, { targetA, targetB })
       queueMicrotask(() => setWebglUnsupported(true))
       return null
     }
@@ -271,12 +312,27 @@ export default function WaterBackground({ active }) {
     const renderProg = createProgram(gl, VERT_SRC, RENDER_FRAG_SRC)
 
     if (!dropProg || !updateProg || !renderProg) {
+      disposeGpuResources(gl, { targetA, targetB, dropProg, updateProg, renderProg })
       queueMicrotask(() => setWebglUnsupported(true))
       return null
     }
 
     const quadVao = gl.createVertexArray()
     const quadBuf = gl.createBuffer()
+    if (!quadVao || !quadBuf) {
+      disposeGpuResources(gl, {
+        targetA,
+        targetB,
+        dropProg,
+        updateProg,
+        renderProg,
+        quadVao,
+        quadBuf,
+      })
+      queueMicrotask(() => setWebglUnsupported(true))
+      return null
+    }
+
     gl.bindVertexArray(quadVao)
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf)
     gl.bufferData(
@@ -293,6 +349,19 @@ export default function WaterBackground({ active }) {
     }
     gl.bindVertexArray(null)
 
+    const maxDpr = getMaxDpr()
+    const resizeCanvas = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
+      const w = Math.max(1, Math.floor(window.innerWidth * dpr))
+      const h = Math.max(1, Math.floor(window.innerHeight * dpr))
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w
+        canvas.height = h
+      }
+    }
+
+    resizeCanvas()
+
     const state = {
       gl,
       canvas,
@@ -305,6 +374,7 @@ export default function WaterBackground({ active }) {
       quadVao,
       quadBuf,
       contextLost: false,
+      resizeCanvas,
       locs: {
         dropTex: gl.getUniformLocation(dropProg, 'uTex'),
         dropCenter: gl.getUniformLocation(dropProg, 'uCenter'),
@@ -318,22 +388,24 @@ export default function WaterBackground({ active }) {
       },
     }
 
-    const resizeCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const w = Math.max(1, Math.floor(window.innerWidth * dpr))
-      const h = Math.max(1, Math.floor(window.innerHeight * dpr))
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w
-        canvas.height = h
-      }
-    }
-
-    resizeCanvas()
-    state.resizeCanvas = resizeCanvas
-
     gpuRef.current = state
     return state
   }, [reducedMotion])
+
+  const renderStaticFrame = useCallback((state) => {
+    if (!state || state.contextLost) return
+    const { gl, canvas, renderProg, quadVao, locs } = state
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.useProgram(renderProg)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, state.targetA.tex)
+    gl.uniform1i(locs.renderTex, 0)
+    gl.uniform1f(locs.renderTime, 0)
+    gl.uniform2f(locs.renderRes, canvas.width, canvas.height)
+    gl.bindVertexArray(quadVao)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }, [])
 
   const addDrop = useCallback((x, y, radius, strength) => {
     const state = gpuRef.current
@@ -355,76 +427,155 @@ export default function WaterBackground({ active }) {
     state.targetB = tmp
   }, [])
 
-  // Pre-warm GPU resources during idle time and dispose only on unmount
-  useEffect(() => {
-    if (reducedMotion) return
-    let idleId = 0
-    let timeoutId = 0
+  const stopLoop = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = 0
+    }
+  }, [])
 
-    const warmUp = () => {
-      const state = initGpu()
-      if (!state) return
-      // Render 1 initial calm frame so the canvas is never blank on reveal
-      const { gl, canvas, renderProg, quadVao, locs } = state
+  const startLoop = useCallback(() => {
+    if (rafRef.current || document.hidden || reducedMotion) return
+    const state = gpuRef.current
+    if (!state || state.contextLost) return
+
+    if (!startTimeRef.current) {
+      startTimeRef.current = performance.now()
+      nextAutoDropRef.current = startTimeRef.current + 1600
+    }
+
+    const tick = (now) => {
+      if (document.hidden) {
+        rafRef.current = 0
+        return
+      }
+      const current = gpuRef.current
+      if (!current || current.contextLost) {
+        rafRef.current = 0
+        return
+      }
+
+      if (activeRef.current && now >= nextAutoDropRef.current) {
+        addDrop(
+          0.14 + Math.random() * 0.72,
+          0.14 + Math.random() * 0.72,
+          0.025 + Math.random() * 0.018,
+          0.018 + Math.random() * 0.008
+        )
+        nextAutoDropRef.current = now + 1700 + Math.random() * 1900
+      }
+
+      const { gl, canvas, simSize, updateProg, renderProg, quadVao, locs } = current
+      gl.viewport(0, 0, simSize, simSize)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, current.targetB.fbo)
+      gl.useProgram(updateProg)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, current.targetA.tex)
+      gl.uniform1i(locs.updateTex, 0)
+      gl.uniform2f(locs.updateDelta, 1 / simSize, 1 / simSize)
+      gl.bindVertexArray(quadVao)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      const tmp = current.targetA
+      current.targetA = current.targetB
+      current.targetB = tmp
+
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.useProgram(renderProg)
       gl.activeTexture(gl.TEXTURE0)
-      gl.bindTexture(gl.TEXTURE_2D, state.targetA.tex)
+      gl.bindTexture(gl.TEXTURE_2D, current.targetA.tex)
       gl.uniform1i(locs.renderTex, 0)
-      gl.uniform1f(locs.renderTime, 0)
+      gl.uniform1f(locs.renderTime, (now - startTimeRef.current) * 0.001)
       gl.uniform2f(locs.renderRes, canvas.width, canvas.height)
       gl.bindVertexArray(quadVao)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+
+      rafRef.current = requestAnimationFrame(tick)
+    }
+
+    rafRef.current = requestAnimationFrame(tick)
+  }, [addDrop, reducedMotion])
+
+  // Pre-warm GPU resources early and manage resize, visibility, and context loss/recovery
+  useEffect(() => {
+    if (reducedMotion) return
+    let idleId = 0
+    let timeoutId = 0
+    let resizeRaf = 0
+
+    const warmUp = () => {
+      const state = initGpu()
+      if (!state) return
+      renderStaticFrame(state)
+      setGpuReady(true)
+      if (activeRef.current && !document.hidden) {
+        addDrop(0.5, 0.5, 0.042, 0.032)
+        startLoop()
+      }
     }
 
     if (typeof window.requestIdleCallback === 'function') {
-      idleId = window.requestIdleCallback(warmUp, { timeout: 1200 })
+      idleId = window.requestIdleCallback(warmUp, { timeout: 500 })
     } else {
-      timeoutId = window.setTimeout(warmUp, 400)
+      timeoutId = window.setTimeout(warmUp, 120)
     }
 
     const canvas = canvasRef.current
-    const onResize = () => gpuRef.current?.resizeCanvas?.()
+    const onResize = () => {
+      if (resizeRaf) return
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0
+        gpuRef.current?.resizeCanvas?.()
+      })
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop()
+      } else if (activeRef.current && gpuRef.current && !gpuRef.current.contextLost) {
+        startLoop()
+      }
+    }
+
     const onContextLost = (e) => {
       e.preventDefault()
+      stopLoop()
       if (gpuRef.current) gpuRef.current.contextLost = true
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current)
-        rafRef.current = 0
-      }
-      setWebglUnsupported(true)
+      setContextLost(true)
+    }
+
+    const onContextRestored = () => {
+      gpuRef.current = null
+      setContextLost(false)
+      setGpuReady(false)
+      warmUp()
     }
 
     window.addEventListener('resize', onResize, { passive: true })
+    document.addEventListener('visibilitychange', onVisibilityChange)
     canvas?.addEventListener('webglcontextlost', onContextLost)
+    canvas?.addEventListener('webglcontextrestored', onContextRestored)
 
     return () => {
       if (idleId && typeof window.cancelIdleCallback === 'function') {
         window.cancelIdleCallback(idleId)
       }
       if (timeoutId) clearTimeout(timeoutId)
+      if (resizeRaf) cancelAnimationFrame(resizeRaf)
       if (stopTimerRef.current) clearTimeout(stopTimerRef.current)
-      if (rafRef.current) cancelAnimationFrame(rafRef.current)
+      stopLoop()
       window.removeEventListener('resize', onResize)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       canvas?.removeEventListener('webglcontextlost', onContextLost)
+      canvas?.removeEventListener('webglcontextrestored', onContextRestored)
 
       const state = gpuRef.current
       if (state) {
-        const { gl, dropProg, updateProg, renderProg, quadVao, quadBuf, targetA, targetB } = state
-        gl.deleteVertexArray(quadVao)
-        gl.deleteBuffer(quadBuf)
-        gl.deleteProgram(dropProg)
-        gl.deleteProgram(updateProg)
-        gl.deleteProgram(renderProg)
-        gl.deleteFramebuffer(targetA.fbo)
-        gl.deleteTexture(targetA.tex)
-        gl.deleteFramebuffer(targetB.fbo)
-        gl.deleteTexture(targetB.tex)
+        disposeGpuResources(state.gl, state)
         gpuRef.current = null
       }
     }
-  }, [initGpu, reducedMotion])
+  }, [addDrop, initGpu, reducedMotion, renderStaticFrame, startLoop, stopLoop])
 
   // Start/resume or gracefully fade-out and pause animation loop on active toggle
   useEffect(() => {
@@ -437,23 +588,36 @@ export default function WaterBackground({ active }) {
     }
 
     if (!active) {
-      // Keep rendering during the 1150ms CSS fade-out, then pause simulation
       if (rafRef.current) {
         stopTimerRef.current = window.setTimeout(() => {
-          if (!activeRef.current && rafRef.current) {
-            cancelAnimationFrame(rafRef.current)
-            rafRef.current = 0
-          }
+          if (!activeRef.current) stopLoop()
         }, 1200)
       }
       return
     }
 
-    const state = initGpu()
-    if (!state || state.contextLost) return
+    let initRaf = 0
+    const activate = () => {
+      if (!activeRef.current) return
+      const state = initGpu()
+      if (!state || state.contextLost) return
+      setGpuReady(true)
+      addDrop(0.5, 0.5, 0.042, 0.032)
+      startLoop()
+    }
 
-    // Gentle welcoming ripple when water emerges
-    addDrop(0.5, 0.5, 0.042, 0.032)
+    if (gpuRef.current) {
+      activate()
+    } else {
+      // Defer init by 1 frame so CSS fallback + theme transition paint immediately
+      initRaf = requestAnimationFrame(() => {
+        if (!activeRef.current) return
+        const state = initGpu()
+        if (!state || state.contextLost) return
+        renderStaticFrame(state)
+        activate()
+      })
+    }
 
     let lastPointerAt = 0
     const onPointerMove = (e) => {
@@ -468,71 +632,26 @@ export default function WaterBackground({ active }) {
 
     window.addEventListener('pointermove', onPointerMove, { passive: true })
 
-    if (!rafRef.current) {
-      const startTime = performance.now()
-      let nextAutoDropAt = startTime + 1600
-
-      const tick = (now) => {
-        const current = gpuRef.current
-        if (!current || current.contextLost) {
-          rafRef.current = 0
-          return
-        }
-
-        if (!document.hidden) {
-          if (activeRef.current && now >= nextAutoDropAt) {
-            addDrop(
-              0.14 + Math.random() * 0.72,
-              0.14 + Math.random() * 0.72,
-              0.025 + Math.random() * 0.018,
-              0.018 + Math.random() * 0.008
-            )
-            nextAutoDropAt = now + 1700 + Math.random() * 1900
-          }
-
-          const { gl, canvas, simSize, updateProg, renderProg, quadVao, locs } = current
-          gl.viewport(0, 0, simSize, simSize)
-          gl.bindFramebuffer(gl.FRAMEBUFFER, current.targetB.fbo)
-          gl.useProgram(updateProg)
-          gl.activeTexture(gl.TEXTURE0)
-          gl.bindTexture(gl.TEXTURE_2D, current.targetA.tex)
-          gl.uniform1i(locs.updateTex, 0)
-          gl.uniform2f(locs.updateDelta, 1 / simSize, 1 / simSize)
-          gl.bindVertexArray(quadVao)
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-          const tmp = current.targetA
-          current.targetA = current.targetB
-          current.targetB = tmp
-
-          gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-          gl.viewport(0, 0, canvas.width, canvas.height)
-          gl.useProgram(renderProg)
-          gl.activeTexture(gl.TEXTURE0)
-          gl.bindTexture(gl.TEXTURE_2D, current.targetA.tex)
-          gl.uniform1i(locs.renderTex, 0)
-          gl.uniform1f(locs.renderTime, (now - startTime) * 0.001)
-          gl.uniform2f(locs.renderRes, canvas.width, canvas.height)
-          gl.bindVertexArray(quadVao)
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-        }
-
-        rafRef.current = requestAnimationFrame(tick)
-      }
-
-      rafRef.current = requestAnimationFrame(tick)
-    }
-
     return () => {
+      if (initRaf) cancelAnimationFrame(initRaf)
       window.removeEventListener('pointermove', onPointerMove)
     }
-  }, [active, addDrop, initGpu, reducedMotion])
+  }, [active, addDrop, initGpu, reducedMotion, renderStaticFrame, startLoop, stopLoop])
 
   return (
     <div
-      className={`water-bg-layer${active ? ' water-bg-layer--active' : ''}${useFallback ? ' water-bg-layer--fallback' : ''}`}
+      className={`water-bg-layer${active ? ' water-bg-layer--active' : ''}${showFallback ? ' water-bg-layer--fallback' : ''}`}
       aria-hidden="true"
     >
-      {!useFallback && <canvas ref={canvasRef} className="water-bg-canvas" />}
+      {!hideCanvas && (
+        <canvas
+          ref={canvasRef}
+          className="water-bg-canvas"
+          style={showFallback ? { opacity: 0 } : undefined}
+        />
+      )}
     </div>
   )
 }
+
+export default memo(WaterBackground)
