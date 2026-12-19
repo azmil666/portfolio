@@ -2,7 +2,6 @@ import { createElement } from 'react'
 import { FaLinkedin } from 'react-icons/fa'
 import {
   LuFileText,
-  LuFolderGit2,
   LuLink,
   LuMail,
 } from 'react-icons/lu'
@@ -23,13 +22,6 @@ function WesternWorldIcon({ size = 14, className = '', ...props }) {
       <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm88,104a87.62,87.62,0,0,1-6.4,32.94l-44.7-27.49a15.92,15.92,0,0,0-6.24-2.23l-22.82-3.08a16.11,16.11,0,0,0-16,7.86h-8.72l-3.8-7.86a15.91,15.91,0,0,0-11-8.67l-8-1.73L96.14,104h16.71a16.06,16.06,0,0,0,7.73-2l12.25-6.76a16.62,16.62,0,0,0,3-2.14l26.91-24.34A15.93,15.93,0,0,0,166,49.1l-.36-.65A88.11,88.11,0,0,1,216,128ZM143.31,41.34,152,56.9,125.09,81.24,112.85,88H96.14a16,16,0,0,0-13.88,8l-8.73,15.23L63.38,84.19,74.32,58.32a87.87,87.87,0,0,1,69-17ZM40,128a87.53,87.53,0,0,1,8.54-37.8l11.34,30.27a16,16,0,0,0,11.62,10l21.43,4.61L96.74,143a16.09,16.09,0,0,0,14.4,9h1.48l-7.23,16.23a16,16,0,0,0,2.86,17.37l.14.14L128,205.94l-1.94,10A88.11,88.11,0,0,1,40,128Zm102.58,86.78,1.13-5.81a16.09,16.09,0,0,0-4-13.9,1.85,1.85,0,0,1-.14-.14L120,174.74,133.7,144l22.82,3.08,45.72,28.12A88.18,88.18,0,0,1,142.58,214.78Z" />
     </svg>
   )
-}
-
-const LINK_ICONS = {
-  western: WesternWorldIcon,
-  repositories: LuFolderGit2,
-  leetcode: SiLeetcode,
-  hackerrank: SiHackerrank,
 }
 
 function RowLink({ label, value, href, icon, external = true, isTodo = false }) {
@@ -66,10 +58,41 @@ function RowLink({ label, value, href, icon, external = true, isTodo = false }) 
 }
 
 /**
- * Two-column Contact and Links section with dashed row separators and icons.
+ * Two-column Contact and Links section with direct contact details and
+ * a compact social icon dock paired with the 3D portfolio link.
  */
 export default function Contact() {
   const hasResume = Boolean(PROFILE.resumeUrl)
+  const westernLink = PROFILE.links.find((item) => item.key === 'western')
+  const leetcodeLink = PROFILE.links.find((item) => item.key === 'leetcode')
+  const hackerrankLink = PROFILE.links.find((item) => item.key === 'hackerrank')
+
+  const socialLinks = [
+    {
+      key: 'github',
+      label: 'GitHub',
+      href: PROFILE.github.url,
+      icon: SiGithub,
+    },
+    {
+      key: 'linkedin',
+      label: 'LinkedIn',
+      href: PROFILE.linkedin.url,
+      icon: FaLinkedin,
+    },
+    leetcodeLink && {
+      key: 'leetcode',
+      label: leetcodeLink.label,
+      href: leetcodeLink.href,
+      icon: SiLeetcode,
+    },
+    hackerrankLink && {
+      key: 'hackerrank',
+      label: hackerrankLink.label,
+      href: hackerrankLink.href,
+      icon: SiHackerrank,
+    },
+  ].filter(Boolean)
 
   return (
     <section
@@ -101,18 +124,6 @@ export default function Contact() {
               external={false}
             />
             <RowLink
-              label="GitHub"
-              value={PROFILE.github.handle}
-              href={PROFILE.github.url}
-              icon={SiGithub}
-            />
-            <RowLink
-              label="LinkedIn"
-              value={PROFILE.linkedin.handle}
-              href={PROFILE.linkedin.url}
-              icon={FaLinkedin}
-            />
-            <RowLink
               label="Resume"
               value={hasResume ? 'View ↗' : 'TODO'}
               href={hasResume ? PROFILE.resumeUrl : '#'}
@@ -127,17 +138,33 @@ export default function Contact() {
             <LuLink size={13} aria-hidden="true" />
             <span>LINKS</span>
           </h2>
-          <div className="info-list">
-            {PROFILE.links.map((item) => (
-              <RowLink
-                key={item.label}
-                label={item.label}
-                value={item.value}
-                href={item.href}
-                icon={LINK_ICONS[item.key] || LuLink}
-                external={item.external}
-              />
-            ))}
+
+          <div className="links-dock-wrap">
+            <div className="social-dock" role="list" aria-label="Social links">
+              {socialLinks.map(({ key, label, href, icon }) => (
+                <a
+                  key={key}
+                  role="listitem"
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="social-dock-btn"
+                  aria-label={label}
+                >
+                  {createElement(icon, { size: 17, 'aria-hidden': true })}
+                  <span className="social-dock-tooltip" aria-hidden="true">
+                    {label}
+                  </span>
+                </a>
+              ))}
+            </div>
+
+            {westernLink && (
+              <a href={westernLink.href} className="contact-western-link">
+                <WesternWorldIcon size={14} aria-hidden="true" />
+                <span>{westernLink.label}</span>
+              </a>
+            )}
           </div>
         </div>
       </div>
