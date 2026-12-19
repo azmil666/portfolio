@@ -1,0 +1,152 @@
+/* Vice City-inspired 3D tactile button */
+.btn-3d {
+  --btn3d-surface-top: var(--pink-soft);
+  --btn3d-surface-bottom: var(--pink);
+  --btn3d-text: var(--bg);
+  --btn3d-extrusion: #9e5d7b;
+  --btn3d-border: rgba(255, 255, 255, 0.24);
+  --btn3d-highlight: rgba(255, 255, 255, 0.36);
+  --btn3d-glow: rgba(245, 160, 184, 0.22);
+  --btn3d-glow-hover: rgba(245, 160, 184, 0.34);
+  --btn3d-shadow-drop: rgba(0, 0, 0, 0.34);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 10px;
+  border: 1px solid var(--btn3d-border);
+  background: linear-gradient(
+    180deg,
+    var(--btn3d-surface-top) 0%,
+    var(--btn3d-surface-bottom) 100%
+  );
+  color: var(--btn3d-text);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow:
+    inset 0 1px 0 var(--btn3d-highlight),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    0 4px 0 var(--btn3d-extrusion),
+    0 7px 14px var(--btn3d-shadow-drop),
+    0 0 14px var(--btn3d-glow);
+  transition:
+    box-shadow 140ms var(--theme-ease),
+    background var(--theme-duration) var(--theme-ease),
+    border-color var(--theme-duration) var(--theme-ease),
+    color var(--theme-duration) var(--theme-ease),
+    filter 140ms var(--theme-ease);
+}
+
+.btn-3d svg {
+  flex-shrink: 0;
+  transition: none;
+}
+
+/* Sizes */
+.btn-3d--sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.btn-3d--md {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.btn-3d--lg {
+  height: 42px;
+  padding: 0 20px;
+  font-size: 14px;
+  border-radius: 12px;
+}
+
+/* Secondary variant using existing theme tokens */
+.btn-3d--secondary {
+  --btn3d-surface-top: var(--bg-card);
+  --btn3d-surface-bottom: var(--btn-bg);
+  --btn3d-text: var(--text);
+  --btn3d-extrusion: #191a1f;
+  --btn3d-border: var(--line-strong);
+  --btn3d-highlight: rgba(255, 255, 255, 0.08);
+  --btn3d-glow: transparent;
+  --btn3d-glow-hover: var(--pink-glow);
+  --btn3d-shadow-drop: rgba(0, 0, 0, 0.3);
+}
+
+/* Hover state */
+.btn-3d:not(:disabled):hover {
+  filter: brightness(1.03);
+  box-shadow:
+    inset 0 1px 0 var(--btn3d-highlight),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.14),
+    0 5px 0 var(--btn3d-extrusion),
+    0 10px 20px var(--btn3d-shadow-drop),
+    0 0 18px var(--btn3d-glow-hover);
+}
+
+/* Pressed state */
+.btn-3d:not(:disabled):active,
+.btn-3d:not(:disabled)[data-pressed='true'] {
+  filter: brightness(0.98);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.22),
+    0 1px 0 var(--btn3d-extrusion),
+    0 3px 6px var(--btn3d-shadow-drop),
+    0 0 8px var(--btn3d-glow);
+}
+
+/* Focus-visible keyboard accessibility */
+.btn-3d:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Disabled state */
+.btn-3d:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  box-shadow:
+    inset 0 1px 0 var(--btn3d-highlight),
+    0 2px 0 var(--btn3d-extrusion);
+}
+
+/* Aquatic Water Easter egg theme adaptation */
+.modern-root[data-theme='water'] .btn-3d--primary {
+  --btn3d-surface-top: var(--pink-soft);
+  --btn3d-surface-bottom: var(--pink);
+  --btn3d-text: #f9f6f8;
+  --btn3d-extrusion: #8e2f51;
+  --btn3d-border: rgba(255, 255, 255, 0.28);
+  --btn3d-highlight: rgba(255, 255, 255, 0.34);
+  --btn3d-glow: rgba(201, 75, 118, 0.18);
+  --btn3d-glow-hover: rgba(201, 75, 118, 0.3);
+  --btn3d-shadow-drop: rgba(23, 108, 115, 0.22);
+}
+
+.modern-root[data-theme='water'] .btn-3d--secondary {
+  --btn3d-surface-top: rgba(226, 249, 247, 0.92);
+  --btn3d-surface-bottom: var(--btn-bg);
+  --btn3d-text: var(--text);
+  --btn3d-extrusion: rgba(56, 143, 173, 0.42);
+  --btn3d-border: var(--line-strong);
+  --btn3d-highlight: rgba(255, 255, 255, 0.55);
+  --btn3d-shadow-drop: rgba(23, 108, 115, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-3d {
+    transition-duration: 0.01ms !important;
+  }
+}
