@@ -1,5 +1,5 @@
 import { FaLinkedin } from 'react-icons/fa'
-import { LuArrowUpRight, LuFileText, LuMail } from 'react-icons/lu'
+import { LuFileText, LuMail } from 'react-icons/lu'
 import { SiGithub } from 'react-icons/si'
 import { PROFILE } from '../data/profile.js'
 import Button3D from './ui/Button3D.jsx'
@@ -30,56 +30,65 @@ export default function Identity({ collapsed = false, sentinelRef = null }) {
       <p className="identity-tagline">{PROFILE.tagline}</p>
 
       <div className="identity-actions">
-        <a
-          href={PROFILE.github.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="icon-pill"
+        <Button3D
+          variant="secondary"
+          size="md"
+          className="btn-3d--icon"
           aria-label="GitHub profile"
           title="GitHub"
+          onClick={() => {
+            window.open(PROFILE.github.url, '_blank', 'noopener,noreferrer')
+          }}
         >
           <SiGithub size={15} aria-hidden="true" />
-        </a>
-        <a
-          href={PROFILE.linkedin.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="icon-pill"
+        </Button3D>
+        <Button3D
+          variant="secondary"
+          size="md"
+          className="btn-3d--icon"
           aria-label="LinkedIn profile"
           title="LinkedIn"
+          onClick={() => {
+            window.open(PROFILE.linkedin.url, '_blank', 'noopener,noreferrer')
+          }}
         >
           <FaLinkedin size={15} aria-hidden="true" />
-        </a>
-        <a
-          href={`mailto:${PROFILE.email}`}
-          className="icon-pill"
+        </Button3D>
+        <Button3D
+          variant="secondary"
+          size="md"
+          className="btn-3d--icon"
           aria-label="Send email"
           title="Email"
+          onClick={() => {
+            window.location.assign(`mailto:${PROFILE.email}`)
+          }}
         >
           <LuMail size={15} aria-hidden="true" />
-        </a>
+        </Button3D>
 
         {hasResume ? (
-          <a
-            href={PROFILE.resumeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="action-pill"
+          <Button3D
+            variant="secondary"
+            size="md"
+            onClick={() => {
+              window.open(PROFILE.resumeUrl, '_blank', 'noopener,noreferrer')
+            }}
           >
             <LuFileText size={14} aria-hidden="true" />
             <span>Resume</span>
-            <LuArrowUpRight size={14} aria-hidden="true" />
-          </a>
+          </Button3D>
         ) : (
-          <span
-            className="action-pill action-pill--todo"
+          <Button3D
+            variant="secondary"
+            size="md"
+            disabled
             title="TODO: Add resume URL in src/modern/data/profile.js"
             aria-label="Resume link pending"
           >
             <LuFileText size={14} aria-hidden="true" />
             <span>Resume</span>
-            <LuArrowUpRight size={14} aria-hidden="true" />
-          </span>
+          </Button3D>
         )}
 
         <span className="identity-actions-sep" aria-hidden="true" />

@@ -145,6 +145,67 @@
   --btn3d-shadow-drop: rgba(23, 108, 115, 0.16);
 }
 
+/* Compact icon-only modifier for secondary square buttons */
+.btn-3d--icon {
+  width: 36px;
+  padding: 0;
+}
+
+.btn-3d--icon.btn-3d--sm {
+  width: 32px;
+}
+
+/* Compact cyan-accented modifier for the sticky header navigation link */
+.btn-3d--sticky-cyan {
+  --btn3d-surface-top: var(--bg-elevated);
+  --btn3d-surface-bottom: var(--bg-secondary);
+  --btn3d-text: var(--cyan-soft);
+  --btn3d-extrusion: #191a1f;
+  --btn3d-border: var(--line-blue);
+  --btn3d-highlight: rgba(115, 213, 213, 0.14);
+  --btn3d-glow: transparent;
+  --btn3d-glow-hover: var(--blue-glow);
+  --btn3d-shadow-drop: rgba(0, 0, 0, 0.24);
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  box-shadow:
+    inset 0 1px 0 var(--btn3d-highlight),
+    0 2px 0 var(--btn3d-extrusion),
+    0 4px 8px var(--btn3d-shadow-drop);
+}
+
+.btn-3d--sticky-cyan:not(:disabled):hover {
+  --btn3d-text: var(--blue);
+  --btn3d-border: var(--blue);
+  box-shadow:
+    inset 0 1px 0 var(--btn3d-highlight),
+    0 3px 0 var(--btn3d-extrusion),
+    0 6px 12px var(--btn3d-shadow-drop),
+    0 0 10px var(--btn3d-glow-hover);
+}
+
+.btn-3d--sticky-cyan:not(:disabled):active,
+.btn-3d--sticky-cyan:not(:disabled)[data-pressed='true'] {
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.22),
+    0 1px 0 var(--btn3d-extrusion),
+    0 2px 4px var(--btn3d-shadow-drop);
+}
+
+.modern-root[data-theme='water'] .btn-3d--sticky-cyan {
+  --btn3d-surface-top: rgba(226, 249, 247, 0.92);
+  --btn3d-surface-bottom: var(--bg-elevated);
+  --btn3d-text: var(--cyan-soft);
+  --btn3d-extrusion: rgba(56, 143, 173, 0.42);
+  --btn3d-border: var(--line-blue);
+  --btn3d-highlight: rgba(255, 255, 255, 0.5);
+  --btn3d-shadow-drop: rgba(23, 108, 115, 0.14);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn-3d {
     transition-duration: 0.01ms !important;
