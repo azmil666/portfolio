@@ -1,6 +1,29 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+
 const contribModules = import.meta.glob('../data/contributions.json', {
   eager: true,
 })
+
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+function formatDateLabel(isoDate) {
+  if (!isoDate) return ''
+  const parsed = new Date(`${isoDate}T00:00:00Z`)
+  if (Number.isNaN(parsed.getTime())) return isoDate
+  return DATE_FORMATTER.format(parsed)
+}
+
+function formatCountLabel(count) {
+  if (count <= 0) return 'No contributions'
+  if (count === 1) return '1 contribution'
+  return `${count} contributions`
+}
 
 function getLevel(count, maxCount) {
   if (count <= 0 || maxCount <= 0) return 0
@@ -13,13 +36,40 @@ function getLevel(count, maxCount) {
 
 /**
  * Data-driven GitHub contribution heatmap.
- * Renders nothing when src/modern/data/contributions.json is absent.
+ * Fits desktop width cleanly, initializes horizontal scroll at the latest week
+ * on narrower viewports, and shows a polished unclipped day tooltip.
  */
 export default function ContributionGraph() {
   const mod = contribModules['../data/contributions.json']
   const data = mod?.default || mod
 
-  if (!data || !Array.isArray(data.weeks) || data.weeks.length === 0) {
+  const wrapRef = useRef(null)
+  const gridRef = useRef(null)
+  const [activeDay, setActiveDay] = useState(null)
+
+  const hasWeeks = Boolean(data && Array.isArray(data.weeks) && data.weeks.length > 0)
+
+  const scrollToLatest = useCallback(() => {
+    const grid = gridRef.current
+    if (!grid) return
+    if (grid.scrollWidth > grid.clientWidth) {
+      grid.scrollLeft = grid.scrollWidth - grid.clientWidth
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!hasWeeks) return
+    scrollToLatest()
+  }, [hasWeeks, scrollToLatest])
+
+  useEffect(() => {
+    if (!hasWeeks) return
+    const onResize = () => scrollToLatest()
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => window.removeEventListener('resize', onResize)
+  }, [hasWeeks, scrollToLatest])
+
+  if (!hasWeeks) {
     return null
   }
 
@@ -28,6 +78,28 @@ export default function ContributionGraph() {
     for (const day of week) {
       if (day && day.count > maxCount) maxCount = day.count
     }
+  }
+
+  const showTooltipForCell = (target, day) => {
+    const wrap = wrapRef.current
+    if (!wrap || !target || !day) return
+    const wrapRect = wrap.getBoundingClientRect()
+    const cellRect = target.getBoundingClientRect()
+    const halfClamp = 86
+    const rawX = cellRect.left - wrapRect.left + cellRect.width / 2
+    const clampedX = Math.max(
+      halfClamp,
+      Math.min(wrapRect.width - halfClamp, rawX)
+    )
+    const y = cellRect.top - wrapRect.top - 8
+
+    setActiveDay({
+      date: day.date || '',
+      count: day.count ?? 0,
+      activity: day.activity || day.summary || '',
+      x: clampedX,
+      y,
+    })
   }
 
   return (
@@ -50,11 +122,14 @@ export default function ContributionGraph() {
         <span>GITHUB ACTIVITY</span>
       </h2>
 
-      <div className="contrib-wrap">
+      <div ref={wrapRef} className="contrib-wrap">
         <div
+          ref={gridRef}
           className="contrib-grid"
           role="img"
           aria-label={`${data.total} contributions in ${data.year}`}
+          onMouseLeave={() => setActiveDay(null)}
+          onScroll={() => setActiveDay(null)}
         >
           {data.weeks.map((week, wIdx) => (
             <div key={wIdx} className="contrib-week">
@@ -62,17 +137,50 @@ export default function ContributionGraph() {
                 const count = day?.count ?? 0
                 const date = day?.date ?? ''
                 const level = getLevel(count, maxCount)
+                const isActive = activeDay?.date === date && date !== ''
                 return (
                   <span
                     key={`${wIdx}-${dIdx}`}
-                    className={`contrib-cell contrib-cell--${level}`}
-                    title={`${count} contributions on ${date}`}
+                    className={`contrib-cell contrib-cell--${level}${isActive ? ' contrib-cell--active' : ''}`}
+                    aria-label={`${formatCountLabel(count)} on ${formatDateLabel(date)}`}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'touch') return
+                      showTooltipForCell(e.currentTarget, { date, count, ...day })
+                    }}
+                    onClick={(e) => {
+                      if (isActive) {
+                        setActiveDay(null)
+                      } else {
+                        showTooltipForCell(e.currentTarget, { date, count, ...day })
+                      }
+                    }}
                   />
                 )
               })}
             </div>
           ))}
         </div>
+
+        {activeDay && (
+          <div
+            className="contrib-tooltip"
+            role="status"
+            aria-live="polite"
+            style={{ left: `${activeDay.x}px`, top: `${activeDay.y}px` }}
+          >
+            <span className="contrib-tooltip-count">
+              {formatCountLabel(activeDay.count)}
+            </span>
+            <span className="contrib-tooltip-date">
+              {formatDateLabel(activeDay.date)}
+            </span>
+            {activeDay.activity && (
+              <span className="contrib-tooltip-activity">
+                {activeDay.activity}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="contrib-footer">
           <span className="contrib-summary">

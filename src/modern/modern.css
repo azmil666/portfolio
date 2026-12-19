@@ -215,6 +215,7 @@ html:has(.modern-root[data-theme='water']) body {
 
 .modern-root[data-theme='water'] .project-card,
 .modern-root[data-theme='water'] .contrib-wrap,
+.modern-root[data-theme='water'] .contrib-tooltip,
 .modern-root[data-theme='water'] .contact-columns,
 .modern-root[data-theme='water'] .floating-btn,
 .modern-root[data-theme='water'] .skill-tile-label {
@@ -1213,6 +1214,7 @@ html:has(.modern-root[data-theme='water']) body {
 
 /* Contribution Graph */
 .contrib-wrap {
+  position: relative;
   padding: 16px;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -1236,11 +1238,68 @@ html:has(.modern-root[data-theme='water']) body {
 
 .contrib-cell {
   display: block;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 2px;
   background-color: var(--contrib-0);
-  transition: background-color var(--theme-duration) var(--theme-ease);
+  transition: background-color var(--theme-duration) var(--theme-ease),
+    outline-color 120ms var(--theme-ease);
+}
+
+.contrib-grid .contrib-cell:hover,
+.contrib-cell--active {
+  outline: 1px solid var(--pink);
+  outline-offset: 1px;
+}
+
+.contrib-tooltip {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background-color: var(--bg-sticky);
+  box-shadow: var(--shadow-floating);
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  animation: contrib-tooltip-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.contrib-tooltip-count {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.contrib-tooltip-date {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--text-muted);
+}
+
+.contrib-tooltip-activity {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: var(--cyan-soft);
+}
+
+@keyframes contrib-tooltip-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 4px)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
 }
 
 .contrib-cell--0 {
