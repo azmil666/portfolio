@@ -1237,19 +1237,27 @@ html:has(.modern-root[data-theme='water']) body {
 }
 
 .contrib-cell {
+  position: relative;
   display: block;
   width: 9px;
   height: 9px;
   border-radius: 2px;
   background-color: var(--contrib-0);
-  transition: background-color var(--theme-duration) var(--theme-ease),
-    outline-color 120ms var(--theme-ease);
+  outline: 1px solid transparent;
+  outline-offset: 1px;
+  transition:
+    background-color var(--theme-duration) var(--theme-ease),
+    transform 160ms var(--theme-ease),
+    outline-color 160ms var(--theme-ease),
+    filter 160ms var(--theme-ease);
 }
 
 .contrib-grid .contrib-cell:hover,
 .contrib-cell--active {
-  outline: 1px solid var(--pink);
-  outline-offset: 1px;
+  z-index: 2;
+  transform: scale(1.24) translateY(-1px);
+  outline-color: var(--pink);
+  filter: brightness(1.1);
 }
 
 .contrib-tooltip {
@@ -1265,8 +1273,20 @@ html:has(.modern-root[data-theme='water']) body {
   box-shadow: var(--shadow-floating);
   pointer-events: none;
   white-space: nowrap;
-  transform: translate(-50%, -100%);
-  animation: contrib-tooltip-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  opacity: 0;
+  transform: translate3d(-50%, calc(-100% + 5px), 0) scale(0.96);
+  transition:
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color var(--theme-duration) var(--theme-ease),
+    border-color var(--theme-duration) var(--theme-ease);
+}
+
+.contrib-tooltip--visible {
+  opacity: 1;
+  transform: translate3d(-50%, -100%, 0) scale(1);
 }
 
 .contrib-tooltip-count {
@@ -1289,17 +1309,6 @@ html:has(.modern-root[data-theme='water']) body {
   font-size: 10.5px;
   line-height: 1.25;
   color: var(--cyan-soft);
-}
-
-@keyframes contrib-tooltip-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, calc(-100% + 4px)) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -100%) scale(1);
-  }
 }
 
 .contrib-cell--0 {

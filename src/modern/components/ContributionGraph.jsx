@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { soundManager } from '../utils/audio.js'
 
 const contribModules = import.meta.glob('../data/contributions.json', {
   eager: true,
@@ -37,7 +38,7 @@ function getLevel(count, maxCount) {
 /**
  * Data-driven GitHub contribution heatmap.
  * Fits desktop width cleanly, initializes horizontal scroll at the latest week
- * on narrower viewports, and shows a polished unclipped day tooltip.
+ * on narrower viewports, and shows a smoothly animated, unclipped day tooltip.
  */
 export default function ContributionGraph() {
   const mod = contribModules['../data/contributions.json']
@@ -45,7 +46,16 @@ export default function ContributionGraph() {
 
   const wrapRef = useRef(null)
   const gridRef = useRef(null)
-  const [activeDay, setActiveDay] = useState(null)
+  const lastHoveredDateRef = useRef(null)
+
+  const [tooltipVisible, setTooltipVisible] = useState(false)
+  const [tooltipData, setTooltipData] = useState({
+    date: '',
+    count: 0,
+    activity: '',
+    x: 0,
+    y: 0,
+  })
 
   const hasWeeks = Boolean(data && Array.isArray(data.weeks) && data.weeks.length > 0)
 
@@ -80,6 +90,11 @@ export default function ContributionGraph() {
     }
   }
 
+  const hideTooltip = () => {
+    lastHoveredDateRef.current = null
+    setTooltipVisible(false)
+  }
+
   const showTooltipForCell = (target, day) => {
     const wrap = wrapRef.current
     if (!wrap || !target || !day) return
@@ -93,13 +108,14 @@ export default function ContributionGraph() {
     )
     const y = cellRect.top - wrapRect.top - 8
 
-    setActiveDay({
+    setTooltipData({
       date: day.date || '',
       count: day.count ?? 0,
       activity: day.activity || day.summary || '',
       x: clampedX,
       y,
     })
+    setTooltipVisible(true)
   }
 
   return (
@@ -128,8 +144,8 @@ export default function ContributionGraph() {
           className="contrib-grid"
           role="img"
           aria-label={`${data.total} contributions in ${data.year}`}
-          onMouseLeave={() => setActiveDay(null)}
-          onScroll={() => setActiveDay(null)}
+          onMouseLeave={hideTooltip}
+          onScroll={hideTooltip}
         >
           {data.weeks.map((week, wIdx) => (
             <div key={wIdx} className="contrib-week">
@@ -137,7 +153,7 @@ export default function ContributionGraph() {
                 const count = day?.count ?? 0
                 const date = day?.date ?? ''
                 const level = getLevel(count, maxCount)
-                const isActive = activeDay?.date === date && date !== ''
+                const isActive = tooltipVisible && tooltipData.date === date && date !== ''
                 return (
                   <span
                     key={`${wIdx}-${dIdx}`}
@@ -145,12 +161,17 @@ export default function ContributionGraph() {
                     aria-label={`${formatCountLabel(count)} on ${formatDateLabel(date)}`}
                     onPointerEnter={(e) => {
                       if (e.pointerType === 'touch') return
+                      if (lastHoveredDateRef.current !== date) {
+                        lastHoveredDateRef.current = date
+                        soundManager.playHover()
+                      }
                       showTooltipForCell(e.currentTarget, { date, count, ...day })
                     }}
                     onClick={(e) => {
                       if (isActive) {
-                        setActiveDay(null)
+                        hideTooltip()
                       } else {
+                        soundManager.playHover()
                         showTooltipForCell(e.currentTarget, { date, count, ...day })
                       }
                     }}
@@ -161,26 +182,25 @@ export default function ContributionGraph() {
           ))}
         </div>
 
-        {activeDay && (
-          <div
-            className="contrib-tooltip"
-            role="status"
-            aria-live="polite"
-            style={{ left: `${activeDay.x}px`, top: `${activeDay.y}px` }}
-          >
-            <span className="contrib-tooltip-count">
-              {formatCountLabel(activeDay.count)}
+        <div
+          className={`contrib-tooltip${tooltipVisible ? ' contrib-tooltip--visible' : ''}`}
+          role="status"
+          aria-live="polite"
+          aria-hidden={!tooltipVisible}
+          style={{ left: `${tooltipData.x}px`, top: `${tooltipData.y}px` }}
+        >
+          <span className="contrib-tooltip-count">
+            {formatCountLabel(tooltipData.count)}
+          </span>
+          <span className="contrib-tooltip-date">
+            {formatDateLabel(tooltipData.date)}
+          </span>
+          {tooltipData.activity && (
+            <span className="contrib-tooltip-activity">
+              {tooltipData.activity}
             </span>
-            <span className="contrib-tooltip-date">
-              {formatDateLabel(activeDay.date)}
-            </span>
-            {activeDay.activity && (
-              <span className="contrib-tooltip-activity">
-                {activeDay.activity}
-              </span>
-            )}
-          </div>
-        )}
+          )}
+        </div>
 
         <div className="contrib-footer">
           <span className="contrib-summary">
