@@ -7,6 +7,7 @@ import {
 } from 'react-icons/lu'
 import { SiGithub, SiHackerrank, SiLeetcode } from 'react-icons/si'
 import { PROFILE } from '../data/profile.js'
+import Button3D from './ui/Button3D.jsx'
 
 function WesternWorldIcon({ size = 14, className = '', ...props }) {
   return (
@@ -48,7 +49,7 @@ function RowLink({ label, value, href, icon, external = true, isTodo = false }) 
           href={href}
           target={external ? '_blank' : undefined}
           rel={external ? 'noopener noreferrer' : undefined}
-          className="info-row-value"
+          className="info-row-value info-row-link"
         >
           {value}
         </a>
@@ -58,8 +59,8 @@ function RowLink({ label, value, href, icon, external = true, isTodo = false }) 
 }
 
 /**
- * Two-column Contact and Links section with direct contact details and
- * a compact social icon dock paired with the 3D portfolio link.
+ * Two-column Contact and Links section with About-style highlight links
+ * and a Button3D social icon dock paired with the 3D portfolio link.
  */
 export default function Contact() {
   const hasResume = Boolean(PROFILE.resumeUrl)
@@ -142,20 +143,22 @@ export default function Contact() {
           <div className="links-dock-wrap">
             <div className="social-dock" role="list" aria-label="Social links">
               {socialLinks.map(({ key, label, href, icon }) => (
-                <a
-                  key={key}
-                  role="listitem"
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="social-dock-btn"
-                  aria-label={label}
-                >
-                  {createElement(icon, { size: 17, 'aria-hidden': true })}
+                <div key={key} role="listitem" className="social-dock-item">
+                  <Button3D
+                    variant="secondary"
+                    size="md"
+                    className="btn-3d--icon"
+                    aria-label={label}
+                    onClick={() => {
+                      window.open(href, '_blank', 'noopener,noreferrer')
+                    }}
+                  >
+                    {createElement(icon, { size: 16, 'aria-hidden': true })}
+                  </Button3D>
                   <span className="social-dock-tooltip" aria-hidden="true">
                     {label}
                   </span>
-                </a>
+                </div>
               ))}
             </div>
 
