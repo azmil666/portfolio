@@ -1,4 +1,17 @@
 {
+  "redirects": [
+    {
+      "source": "/western.html",
+      "destination": "/town",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/town",
+      "destination": "/western.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

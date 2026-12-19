@@ -62,7 +62,7 @@ export const PROFILE = {
       key: 'western',
       label: '3D Portfolio',
       value: 'launch',
-      href: '/western.html',
+      href: '/town',
       external: false,
     },
     {

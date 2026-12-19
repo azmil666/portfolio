@@ -97,7 +97,7 @@ export default function Identity({ collapsed = false, sentinelRef = null }) {
           variant="primary"
           size="md"
           onClick={() => {
-            window.location.assign('/western.html')
+            window.location.assign('/town')
           }}
         >
           <svg

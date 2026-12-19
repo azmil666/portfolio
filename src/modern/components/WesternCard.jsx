@@ -2,7 +2,7 @@ import { LuArrowRight } from 'react-icons/lu'
 import LinkGlyph from './LinkGlyph.jsx'
 
 /**
- * Portal card linking to the standalone 3D western portfolio (/western.html).
+ * Portal card linking to the standalone 3D western portfolio (/town).
  * Uses a plain anchor with zero JS navigation or asset preloading.
  */
 export default function WesternCard() {
@@ -26,7 +26,7 @@ export default function WesternCard() {
         </p>
 
         <div className="western-card-cta">
-          <a href="/western.html" className="western-cta-btn">
+          <a href="/town" className="western-cta-btn">
             <span>Enter the 3D Western World</span>
             <LuArrowRight size={15} aria-hidden="true" />
           </a>

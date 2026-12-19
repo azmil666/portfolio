@@ -42,7 +42,7 @@ export default function StickyHeader({
             className="btn-3d--sticky-cyan"
             tabIndex={visible ? 0 : -1}
             onClick={() => {
-              window.location.assign('/western.html')
+              window.location.assign('/town')
             }}
           >
             <span>3D version</span>
