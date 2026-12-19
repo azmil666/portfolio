@@ -1,7 +1,7 @@
-import { LuArrowUpRight } from 'react-icons/lu'
 import { PROFILE } from '../data/profile.js'
 import { useLocalTime } from '../hooks/useLocalTime.js'
 import SoundToggle from './SoundToggle.jsx'
+import Button3D from './ui/Button3D.jsx'
 
 /**
  * Condensed sticky header shown after scrolling past the hero identity block.
@@ -36,14 +36,17 @@ export default function StickyHeader({
 
         <div className="sticky-actions">
           <span className="sticky-time">{time}</span>
-          <a
-            href="/western.html"
-            className="sticky-3d-link"
+          <Button3D
+            variant="secondary"
+            size="sm"
+            className="btn-3d--sticky-cyan"
             tabIndex={visible ? 0 : -1}
+            onClick={() => {
+              window.location.assign('/town')
+            }}
           >
             <span>3D version</span>
-            <LuArrowUpRight size={12} aria-hidden="true" />
-          </a>
+          </Button3D>
           <SoundToggle
             enabled={soundEnabled}
             onToggle={onToggleSound}

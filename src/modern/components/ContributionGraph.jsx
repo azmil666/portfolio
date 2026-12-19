@@ -1,6 +1,30 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { soundManager } from '../utils/audio.js'
+
 const contribModules = import.meta.glob('../data/contributions.json', {
   eager: true,
 })
+
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+function formatDateLabel(isoDate) {
+  if (!isoDate) return ''
+  const parsed = new Date(`${isoDate}T00:00:00Z`)
+  if (Number.isNaN(parsed.getTime())) return isoDate
+  return DATE_FORMATTER.format(parsed)
+}
+
+function formatCountLabel(count) {
+  if (count <= 0) return 'No contributions'
+  if (count === 1) return '1 contribution'
+  return `${count} contributions`
+}
 
 function getLevel(count, maxCount) {
   if (count <= 0 || maxCount <= 0) return 0
@@ -13,13 +37,49 @@ function getLevel(count, maxCount) {
 
 /**
  * Data-driven GitHub contribution heatmap.
- * Renders nothing when src/modern/data/contributions.json is absent.
+ * Fits desktop width cleanly, initializes horizontal scroll at the latest week
+ * on narrower viewports, and shows a smoothly animated, unclipped day tooltip.
  */
 export default function ContributionGraph() {
   const mod = contribModules['../data/contributions.json']
   const data = mod?.default || mod
 
-  if (!data || !Array.isArray(data.weeks) || data.weeks.length === 0) {
+  const wrapRef = useRef(null)
+  const gridRef = useRef(null)
+  const lastHoveredDateRef = useRef(null)
+
+  const [tooltipVisible, setTooltipVisible] = useState(false)
+  const [tooltipData, setTooltipData] = useState({
+    date: '',
+    count: 0,
+    activity: '',
+    x: 0,
+    y: 0,
+  })
+
+  const hasWeeks = Boolean(data && Array.isArray(data.weeks) && data.weeks.length > 0)
+
+  const scrollToLatest = useCallback(() => {
+    const grid = gridRef.current
+    if (!grid) return
+    if (grid.scrollWidth > grid.clientWidth) {
+      grid.scrollLeft = grid.scrollWidth - grid.clientWidth
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!hasWeeks) return
+    scrollToLatest()
+  }, [hasWeeks, scrollToLatest])
+
+  useEffect(() => {
+    if (!hasWeeks) return
+    const onResize = () => scrollToLatest()
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => window.removeEventListener('resize', onResize)
+  }, [hasWeeks, scrollToLatest])
+
+  if (!hasWeeks) {
     return null
   }
 
@@ -28,6 +88,34 @@ export default function ContributionGraph() {
     for (const day of week) {
       if (day && day.count > maxCount) maxCount = day.count
     }
+  }
+
+  const hideTooltip = () => {
+    lastHoveredDateRef.current = null
+    setTooltipVisible(false)
+  }
+
+  const showTooltipForCell = (target, day) => {
+    const wrap = wrapRef.current
+    if (!wrap || !target || !day) return
+    const wrapRect = wrap.getBoundingClientRect()
+    const cellRect = target.getBoundingClientRect()
+    const halfClamp = 86
+    const rawX = cellRect.left - wrapRect.left + cellRect.width / 2
+    const clampedX = Math.max(
+      halfClamp,
+      Math.min(wrapRect.width - halfClamp, rawX)
+    )
+    const y = cellRect.top - wrapRect.top - 8
+
+    setTooltipData({
+      date: day.date || '',
+      count: day.count ?? 0,
+      activity: day.activity || day.summary || '',
+      x: clampedX,
+      y,
+    })
+    setTooltipVisible(true)
   }
 
   return (
@@ -50,11 +138,14 @@ export default function ContributionGraph() {
         <span>GITHUB ACTIVITY</span>
       </h2>
 
-      <div className="contrib-wrap">
+      <div ref={wrapRef} className="contrib-wrap">
         <div
+          ref={gridRef}
           className="contrib-grid"
           role="img"
           aria-label={`${data.total} contributions in ${data.year}`}
+          onMouseLeave={hideTooltip}
+          onScroll={hideTooltip}
         >
           {data.weeks.map((week, wIdx) => (
             <div key={wIdx} className="contrib-week">
@@ -62,16 +153,53 @@ export default function ContributionGraph() {
                 const count = day?.count ?? 0
                 const date = day?.date ?? ''
                 const level = getLevel(count, maxCount)
+                const isActive = tooltipVisible && tooltipData.date === date && date !== ''
                 return (
                   <span
                     key={`${wIdx}-${dIdx}`}
-                    className={`contrib-cell contrib-cell--${level}`}
-                    title={`${count} contributions on ${date}`}
+                    className={`contrib-cell contrib-cell--${level}${isActive ? ' contrib-cell--active' : ''}`}
+                    aria-label={`${formatCountLabel(count)} on ${formatDateLabel(date)}`}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'touch') return
+                      if (lastHoveredDateRef.current !== date) {
+                        lastHoveredDateRef.current = date
+                        soundManager.playHover()
+                      }
+                      showTooltipForCell(e.currentTarget, { date, count, ...day })
+                    }}
+                    onClick={(e) => {
+                      if (isActive) {
+                        hideTooltip()
+                      } else {
+                        soundManager.playHover()
+                        showTooltipForCell(e.currentTarget, { date, count, ...day })
+                      }
+                    }}
                   />
                 )
               })}
             </div>
           ))}
+        </div>
+
+        <div
+          className={`contrib-tooltip${tooltipVisible ? ' contrib-tooltip--visible' : ''}`}
+          role="status"
+          aria-live="polite"
+          aria-hidden={!tooltipVisible}
+          style={{ left: `${tooltipData.x}px`, top: `${tooltipData.y}px` }}
+        >
+          <span className="contrib-tooltip-count">
+            {formatCountLabel(tooltipData.count)}
+          </span>
+          <span className="contrib-tooltip-date">
+            {formatDateLabel(tooltipData.date)}
+          </span>
+          {tooltipData.activity && (
+            <span className="contrib-tooltip-activity">
+              {tooltipData.activity}
+            </span>
+          )}
         </div>
 
         <div className="contrib-footer">
