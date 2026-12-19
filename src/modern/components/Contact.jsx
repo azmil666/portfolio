@@ -163,10 +163,17 @@ export default function Contact() {
             </div>
 
             {westernLink && (
-              <a href={westernLink.href} className="contact-western-link">
-                <WesternWorldIcon size={14} aria-hidden="true" />
+              <Button3D
+                variant="secondary"
+                size="sm"
+                className="btn-3d--sticky-cyan"
+                onClick={() => {
+                  window.location.assign(westernLink.href)
+                }}
+              >
+                <WesternWorldIcon size={13} aria-hidden="true" />
                 <span>{westernLink.label}</span>
-              </a>
+              </Button3D>
             )}
           </div>
         </div>
