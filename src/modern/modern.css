@@ -459,6 +459,24 @@ html:has(.modern-root[data-theme='water']) body {
   object-position: center 10%;
   filter: brightness(0.9) saturate(1.04) contrast(1.04);
   pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 320ms var(--theme-ease),
+    visibility 320ms var(--theme-ease);
+}
+
+.ascii-banner-media--hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+video.ascii-banner-media::-webkit-media-controls,
+video.ascii-banner-media::-webkit-media-controls-enclosure,
+video.ascii-banner-media::-webkit-media-controls-panel,
+video.ascii-banner-media::-webkit-media-controls-overlay-play-button,
+video.ascii-banner-media::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
 }
 
 .ascii-banner-canvas {

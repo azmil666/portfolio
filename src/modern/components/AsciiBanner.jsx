@@ -5,17 +5,22 @@ const OBJECT_POS_X = 0.5
 const OBJECT_POS_Y = 0.1
 
 /**
- * Coastal sunset hero banner displaying `/modern/banner.jpg` underneath a
- * muted looping video backdrop (`/modern/vid.mp4`), with reduced-motion
- * static image support, subtle ASCII texture, and bottom fade.
+ * Coastal sunset hero banner displaying `/modern/banner.jpg` as the reliable
+ * initial/fallback layer and `/modern/vid.mp4` once `playing` is confirmed,
+ * with user-gesture retry when autoplay is restricted, reduced-motion support,
+ * subtle ASCII texture, and bottom fade.
  */
 export default function AsciiBanner({ src, videoSrc }) {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
   const videoRef = useRef(null)
   const imgRef = useRef(null)
+  const mountedRef = useRef(true)
+  const retryInFlightRef = useRef(false)
 
-  const [failedVideoSrc, setFailedVideoSrc] = useState(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false)
+  const [videoFailed, setVideoFailed] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
 
   const reducedMotion =
@@ -23,8 +28,7 @@ export default function AsciiBanner({ src, videoSrc }) {
     Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
   const showImage = Boolean(src) && !imageFailed
-  const showVideo =
-    !reducedMotion && Boolean(videoSrc) && failedVideoSrc !== videoSrc
+  const showVideo = !reducedMotion && Boolean(videoSrc) && !videoFailed
 
   const renderAscii = useCallback(() => {
     const container = containerRef.current
@@ -38,7 +42,13 @@ export default function AsciiBanner({ src, videoSrc }) {
     let mediaWidth = 0
     let mediaHeight = 0
 
-    if (video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+    if (
+      video &&
+      isPlaying &&
+      video.readyState >= 2 &&
+      video.videoWidth > 0 &&
+      video.videoHeight > 0
+    ) {
       media = video
       mediaWidth = video.videoWidth
       mediaHeight = video.videoHeight
@@ -118,19 +128,130 @@ export default function AsciiBanner({ src, videoSrc }) {
         }
       }
     } catch {
-      // Ignore tainted canvas or decode errors; media remains visible
+      // Ignore tainted canvas or decode errors; fallback media remains visible
     }
-  }, [showImage, showVideo])
+  }, [isPlaying, showImage, showVideo])
 
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  // Attempt muted inline autoplay on mount and attach media lifecycle listeners
   useEffect(() => {
     if (!showVideo || !videoRef.current) return
     const video = videoRef.current
+    let cleanedUp = false
+
+    const handlePlay = () => {
+      if (!mountedRef.current) return
+      setAutoplayBlocked(false)
+    }
+
+    const handlePlaying = () => {
+      if (!mountedRef.current) return
+      setIsPlaying(true)
+      setAutoplayBlocked(false)
+    }
+
+    const handlePause = () => {
+      if (!mountedRef.current || cleanedUp || video.ended) return
+      setIsPlaying(false)
+    }
+
+    const handleError = () => {
+      if (!mountedRef.current) return
+      setIsPlaying(false)
+      setAutoplayBlocked(false)
+      setVideoFailed(true)
+    }
+
+    video.addEventListener('play', handlePlay)
+    video.addEventListener('playing', handlePlaying)
+    video.addEventListener('pause', handlePause)
+    video.addEventListener('error', handleError)
+
     video.muted = true
-    video.play().catch(() => {
-      // Autoplay handled silently; poster/fallback image remains visible
-    })
+    video.playsInline = true
+
+    const playPromise = video.play()
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise.then(
+        () => {
+          if (!mountedRef.current || cleanedUp) return
+          setAutoplayBlocked(false)
+        },
+        (err) => {
+          if (!mountedRef.current || cleanedUp) return
+          if (err?.name === 'AbortError') return
+          setIsPlaying(false)
+          if (video.error || err?.name === 'NotSupportedError') {
+            setVideoFailed(true)
+          } else {
+            setAutoplayBlocked(true)
+          }
+        }
+      )
+    }
+
+    return () => {
+      cleanedUp = true
+      video.removeEventListener('play', handlePlay)
+      video.removeEventListener('playing', handlePlaying)
+      video.removeEventListener('pause', handlePause)
+      video.removeEventListener('error', handleError)
+    }
   }, [showVideo, videoSrc])
 
+  // Retry playback synchronously on first genuine user interaction when autoplay was blocked
+  useEffect(() => {
+    if (!showVideo || !autoplayBlocked) return
+
+    const handleUserInteraction = () => {
+      const video = videoRef.current
+      if (!video || retryInFlightRef.current) return
+
+      retryInFlightRef.current = true
+      video.muted = true
+      video.playsInline = true
+
+      const playPromise = video.play()
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(
+          () => {
+            retryInFlightRef.current = false
+            if (!mountedRef.current) return
+            setAutoplayBlocked(false)
+          },
+          (err) => {
+            retryInFlightRef.current = false
+            if (!mountedRef.current) return
+            if (err?.name === 'AbortError') return
+            setIsPlaying(false)
+            if (video.error || err?.name === 'NotSupportedError') {
+              setAutoplayBlocked(false)
+              setVideoFailed(true)
+            }
+          }
+        )
+      } else {
+        retryInFlightRef.current = false
+      }
+    }
+
+    window.addEventListener('pointerdown', handleUserInteraction, { passive: true })
+    window.addEventListener('keydown', handleUserInteraction, { passive: true })
+
+    return () => {
+      retryInFlightRef.current = false
+      window.removeEventListener('pointerdown', handleUserInteraction)
+      window.removeEventListener('keydown', handleUserInteraction)
+    }
+  }, [autoplayBlocked, showVideo])
+
+  // Render subtle ASCII texture from active media and update on debounced resize
   useEffect(() => {
     if (!showVideo && !showImage) return
 
@@ -157,6 +278,9 @@ export default function AsciiBanner({ src, videoSrc }) {
     }
   }, [renderAscii, showImage, showVideo])
 
+  const videoVisible = showVideo && isPlaying && !autoplayBlocked
+  const imageHidden = videoVisible
+
   return (
     <div
       ref={containerRef}
@@ -169,7 +293,7 @@ export default function AsciiBanner({ src, videoSrc }) {
           src={src}
           alt=""
           onError={() => setImageFailed(true)}
-          className="ascii-banner-media"
+          className={`ascii-banner-media ascii-banner-media--poster${imageHidden ? ' ascii-banner-media--hidden' : ''}`}
         />
       )}
       {showVideo && (
@@ -183,8 +307,8 @@ export default function AsciiBanner({ src, videoSrc }) {
           playsInline
           preload="auto"
           disablePictureInPicture
-          onError={() => setFailedVideoSrc(videoSrc)}
-          className="ascii-banner-media"
+          disableRemotePlayback
+          className={`ascii-banner-media ascii-banner-media--video${videoVisible ? '' : ' ascii-banner-media--hidden'}`}
         />
       )}
       {(showVideo || showImage) && (
