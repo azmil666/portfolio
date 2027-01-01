@@ -1607,6 +1607,29 @@ video.ascii-banner-media::-webkit-media-controls-start-playback-button {
   transition: color var(--theme-duration) var(--theme-ease);
 }
 
+.footer-visitor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  transition: color var(--theme-duration) var(--theme-ease);
+}
+
+.footer-visitor--loading {
+  opacity: 0.72;
+}
+
+.footer-visitor-count {
+  color: var(--text-secondary);
+  font-weight: 500;
+  transition: color var(--theme-duration) var(--theme-ease);
+}
+
 @media (max-width: 640px) {
   .contact-columns {
     grid-template-columns: 1fr;

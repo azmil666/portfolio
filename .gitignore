@@ -23,4 +23,12 @@ dist-ssr
 *.sln
 *.sw?
 
-.DS_Store
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+.vercel
+*service-account*.json
+*-credentials.json
+*.pem
+.env*
